@@ -70,7 +70,7 @@ public sealed class AugmentMatch : MonoBehaviour
     private bool resultQueued;
     private bool lastCommandRevealedHiddenStone;
     private static double Now => Time.realtimeSinceStartupAsDouble;
-    public int LocalSide => multiplayer != null && multiplayer.Active ? (multiplayer.IsHost?1:2) : 0;
+    public int LocalSide => IsReviewMode&&MatchReviewSession.ViewerSide!=0?MatchReviewSession.ViewerSide:multiplayer != null && multiplayer.Active ? (multiplayer.IsHost?1:2) : 0;
     public int ViewingSide=>LocalSide!=0?LocalSide:Board.takeover==Board.turn?3-Board.turn:Board.turn;
     private bool IsBoxOpening=>mysteryBoxView!=null&&mysteryBoxView.IsPlaying;
     private bool IsScreenEffectPlaying=>AbilityScreenView.IsAnimating(transform);
@@ -152,6 +152,7 @@ public sealed class AugmentMatch : MonoBehaviour
         Clock=new MatchClock();Clock.Reset(multiplayer!=null?multiplayer.TimeLimitSeconds:MatchClock.DefaultSeconds);clockBroadcastAccumulator=0f;UpdateClockUI();
         lastEffect=null;effectRevision=0;outcomes.Clear();lastPlacements=Array.Empty<PlacementCue>();placementRevision=0;
         foreach(var effect in GetComponentsInChildren<AugmentEffectView>()){effect.gameObject.SetActive(false);Destroy(effect.gameObject);}
+        Cards.ConfigureRewardTiming(Mathf.RoundToInt(multiplayer!=null?multiplayer.TimeLimitSeconds:MatchClock.DefaultSeconds));
         ApplyingCommand=true;try{Cards.ResetMatch(seed);}finally{ApplyingCommand=false;}
         Status="흑 차례 · 증강을 선택하세요";Render();
     }
@@ -165,11 +166,11 @@ public sealed class AugmentMatch : MonoBehaviour
     {
         if(Board.premoveSetup!=0||Shotgun.active||Meteor.active||!CanControl(black?1:2)||Cards.IsChoosing||!Cards.CanUseCard(black)||!Cards.CheckCard(id,black)||Board.winner!=0)return;
         pendingPlacement=null;selected=id;pieceMove=false;power=1;dx=1;dy=0;dragging=false;
-        if(id==2)stackStarted=Time.unscaledTime;
+        if(AugmentAim.MovingAim(id))stackStarted=Time.unscaledTime;
         shotgunAim=pointerAvailable&&Camera.main!=null?PointerWorld():guide.centerPos;
         var initialAim=Cell(shotgunAim);if(!AugmentBoard.Inside(initialAim.x,initialAim.y))shotgunAim=guide.centerPos;
-        Status=id==9?"투석: 판 아래 투석기를 누르고 조준한 뒤, 길게 눌러 힘을 모아 놓으세요":$"{Cards.CardList.Find(c=>c.Name==id).DisplayName}: 대상 교차점을 클릭하세요";
-        if(id==4||id==5||id==8||id==12||id==18||id==20)
+        Status=id==9?"투석: 판 아래 투석기를 누르고 조준한 뒤, 길게 눌러 힘을 모아 놓으세요":$"{Cards.CardList.Find(c=>c.Name==id).DisplayName}: {AimHint(id)}";
+        if(id==4||id==5||id==8||id==12||id==18||id==20||id==21||id==26||id==38||id==41||id==43||id==47||id==51||id==53||id==54)
             Submit(new Command{kind="ability",side=black?1:2,id=id,x=9,y=9,dx=1,dy=0,power=1});
     }
     private bool Submit(Command command)
@@ -189,6 +190,7 @@ public sealed class AugmentMatch : MonoBehaviour
     public bool Apply(Command command)
     {
         if(command==null||(command.side!=1&&command.side!=2))return false;
+        if((command.kind=="ability"||command.kind=="meteor-start")&&Board.IsAbilitySealed(command.side))return false;
         bool draftSelection=command.kind=="select"&&Cards.IsChoosing&&(LocalSide==0||command.draftRound==Cards.RewardRoundCount);
         if((IsBoxOpening||IsScreenEffectPlaying||AugmentEffectView.IsGolemSummoning(transform)||AugmentEffectView.IsSorting(transform)||AugmentEffectView.IsCapturing(transform))&&command.kind!="surrender"&&command.kind!="timeout")return false;
         if(IsReviewMode||Waiting||(command.revision!=Revision&&!draftSelection&&command.kind!="meteor-tap"&&command.kind!="shotgun-hit")||Board.winner!=0)return false;
@@ -207,10 +209,11 @@ public sealed class AugmentMatch : MonoBehaviour
         ApplyingCommand=true;
         try
         {
-            if(command.kind=="shotgun-hit"&&Shotgun.active&&command.side==Shotgun.side&&Shotgun.Remaining(commandTime)>0&&AugmentBoard.Inside(command.x,command.y))
+            if(command.kind=="shotgun-hit"&&Shotgun.active&&command.side==Shotgun.side&&Shotgun.Remaining(commandTime)>0&&!Shotgun.Spent&&AugmentBoard.Inside(command.x,command.y))
             {
-                success=Board.Ability(1,command.x,command.y,1,0,1,Cards.RandomInRange);
-                if(success){Shotgun.Hit(command.side,commandTime);usedAbility=1;command.id=1;}
+                // Shotgun fists and the embers' slow flame share the same timed burst.
+                success=Board.Ability(Shotgun.card,command.x,command.y,1,0,1,Cards.RandomInRange);
+                if(success){Shotgun.Hit(command.side,commandTime);usedAbility=Shotgun.card;command.id=Shotgun.card;if(Shotgun.Spent)Shotgun.active=false;}
             }
             else if(command.kind=="shotgun-end"&&Shotgun.active&&command.side==Shotgun.side&&Shotgun.Remaining(Now)<=0)
             {Shotgun.active=false;success=true;}
@@ -237,7 +240,7 @@ public sealed class AugmentMatch : MonoBehaviour
             {
                 if(command.kind=="premove"&&command.side==Board.turn&&Board.premoveSetup==command.side)
                     success=Board.QueuePremove(command.x,command.y);
-                else if(command.kind=="ability"&&command.id!=11&&command.side==Board.turn&&Cards.CanUseCard(command.side==1)&&Cards.CheckCard(command.id,command.side==1))
+                else if(command.kind=="ability"&&command.id!=11&&command.side==Board.turn&&Cards.CanUseCard(command.side==1)&&Cards.CheckCard(command.id,command.side==1)&&(command.id!=47||Cards.CanRefreshUsedCard(command.side==1)))
                 {
                     var trial=JsonUtility.FromJson<AugmentBoard>(JsonUtility.ToJson(Board));
                     success=trial.Ability(command.id,command.x,command.y,command.dx,command.dy,command.power,Cards.RandomInRange);
@@ -247,8 +250,26 @@ public sealed class AugmentMatch : MonoBehaviour
                         if(success)
                         {
                             Board=trial;usedAbility=Board.lastAbility;
-                            if(command.id==0)Cards.RevealMysteryBox(command.side==1,usedAbility);
-                            if(usedAbility==1){Shotgun.Start(command.side,Now);Shotgun.Hit(command.side,Now);}
+                            if(command.id==47)Cards.RefreshUsedCard(command.side==1);
+                            if(command.id==0)
+                            {
+                                Cards.RevealMysteryBox(command.side==1,usedAbility);
+                            }
+                            // Information cards: the sealing sword shows the whole hidden hand, light peeks at one card when it found nothing.
+                            if(usedAbility==51)Cards.RevealHand(command.side!=1,true);
+                            if(usedAbility==32&&Board.lastDispelFound==0)Cards.RevealHand(command.side!=1,false);
+                            if(usedAbility==52&&!Board.lastHiddenCollision)
+                            {
+                                // A decoy is recorded exactly like a normal placement so the opponent cannot tell it apart.
+                                AddPlacementHistory(Board.lastAbilityY*19+Board.lastAbilityX,command.side,false);
+                                GameAudio.Instance.PlayStone();
+                            }
+                            // Random and conditional effects can resolve somewhere other than the
+                            // submitted dummy target. Keep cues, history and replays authoritative.
+                            command.x=Board.lastAbilityX;command.y=Board.lastAbilityY;
+                            command.dx=Board.lastAbilityDx;command.dy=Board.lastAbilityDy;command.power=Board.lastAbilityPower;
+                            // The first hit is this command; the rest of the burst follows the pointer for three seconds.
+                            if(usedAbility==1||usedAbility==37){Shotgun.Start(command.side,Now,usedAbility,usedAbility==37?3:0);Shotgun.Hit(command.side,Now);}
                         }
                     }
                 }
@@ -259,10 +280,13 @@ public sealed class AugmentMatch : MonoBehaviour
                     success=Board.Place(command.x,command.y,Cards.CardUsedThisTurn,out revealedHiddenStone);
                     if(success)
                     {
+                        // Oil can slide the stone; history and cues follow where it actually landed.
+                        if(!revealedHiddenStone&&Board.lastPlacedCell>=0){command.x=Board.lastPlacedCell%19;command.y=Board.lastPlacedCell/19;}
                         if(!revealedHiddenStone)
                         {
                             AddPlacementHistory(command.y*19+command.x,color,false);
                             if(Board.lastPlacementVanished)history[history.Count-1]+=" · 블랙홀 소멸";
+                            if(Board.lastPlacementFrozen)history[history.Count-1]+=" · 살얼음에 부서짐";
                         }
                         CompleteTurnPlacements(originalTurn,originalMoves,revealedHiddenStone?0:1);
                     }
@@ -276,25 +300,39 @@ public sealed class AugmentMatch : MonoBehaviour
         }
         finally{ApplyingCommand=false;}
         if(!success){Status="사용할 수 없는 위치 또는 차례입니다. 다른 위치를 고르세요.";return false;}
+        if(command.kind=="ability"||command.kind=="meteor-impact")
+        {
+            revealedHiddenStone=Board.lastHiddenCollision;
+            if(Board.moves>originalMoves)CompleteTurnPlacements(originalTurn,originalMoves,0);
+        }
+        if(draftSelection&&!Cards.IsChoosing)
+        {
+            Board.ResolveForcedTurns();Cards.BeginTurn(Board.turn==1);
+        }
+        // Settle every accepted action before status/reward/result presentation. Never
+        // depend on a later pointer event to notice a line or a newly satisfied victory.
+        Board.ResolveExpansionVictories(Cards.PlacedStoneCount,Cards.MiddlePhaseLastStone);
+        Board.CheckWinner();
         if(usedAbility<0&&Board.capturedStones.Count>0)usedAbility=4;
         if(command.kind=="place"&&(!revealedHiddenStone||Board.automaticPlacements.Count>0))GameAudio.Instance.PlayStone();
         pendingPlacement=null;
-        Revision++;lastCommandRevealedHiddenStone=revealedHiddenStone;selected=Shotgun.active&&CanControl(Shotgun.side)?1:Meteor.active&&CanControl(Meteor.side)?11:-1;pieceMove=false;dragging=false;targetView?.Hide();
+        Revision++;lastCommandRevealedHiddenStone=revealedHiddenStone;selected=Shotgun.active&&CanControl(Shotgun.side)?Shotgun.card:Meteor.active&&CanControl(Meteor.side)?11:-1;pieceMove=false;dragging=false;targetView?.Hide();
         var placements=new List<PlacementCue>();
         void Cue(int cell,int color,int size=1,bool stolen=false)
         {
             if(cell<0||cell>=361)return;
             placements.Add(new PlacementCue{cell=cell,color=color,stamp=Board.order[cell],size=size,stolen=stolen});
         }
-        if(command.kind=="place"&&!revealedHiddenStone)Cue(command.y*19+command.x,placedColor,1,stolenPlacement);
-        if(command.kind=="place"||command.kind=="piece")
+        if(command.kind=="place"&&!revealedHiddenStone&&!Board.lastPlacementFrozen)Cue(command.y*19+command.x,placedColor,1,stolenPlacement);
+        if(command.kind=="ability"&&!revealedHiddenStone&&usedAbility==52)Cue(command.y*19+command.x,command.side);
+        if(!revealedHiddenStone&&(command.kind=="place"||command.kind=="piece"))
             foreach(var placement in Board.automaticPlacements)Cue(placement.cell,placement.color);
         if(command.kind=="piece"&&Board.piece>=0)Cue(Board.piece,Board.pieceOwner);
         // Public stone-producing cards also get a landing cue; hidden placements stay private.
-        if(usedAbility==6)Cue(command.y*19+command.x,command.side,2);
-        else if(usedAbility==9)
+        if(!revealedHiddenStone&&usedAbility==6)Cue(command.y*19+command.x,command.side,2);
+        else if(!revealedHiddenStone&&usedAbility==9)
         {var landing=AugmentAim.CatapultLanding(new Vector2Int(command.x,command.y),new Vector2Int(command.dx,command.dy),command.power);Cue(landing.y*19+landing.x,command.side);}
-        else if(usedAbility==2||usedAbility==10||usedAbility==11||usedAbility==19)
+        else if(!revealedHiddenStone&&(usedAbility==2||usedAbility==10||usedAbility==11||usedAbility==19||usedAbility==25||usedAbility==27||usedAbility==46))
             for(int p=0;p<361;p++)
                 if(Board.cells[p]!=0&&Board.cells[p]!=5&&Board.cells[p]!=before[p]&&Board.hidden[p]==0)Cue(p,Board.cells[p]);
         if(placements.Count>0){lastPlacements=placements.ToArray();placementRevision=Revision;}
@@ -311,13 +349,14 @@ public sealed class AugmentMatch : MonoBehaviour
         Status=command.kind=="timeout"?$"{(command.side==1?"흑":"백")} 시간 초과 · {(Board.winner==1?"흑":"백")} 승리":revealedHiddenStone&&Board.winner==0?$"투명돌 발견 · 착수 실패, {(Board.turn==1?"흑":"백")} 차례":Meteor.active?"운석 충전 중 · 마우스 왼쪽 버튼을 연타하세요":Board.winner==3?"무승부":Board.winner!=0?$"{(Board.winner==1?"흑":"백")} 승리":$"{(Board.turn==1?"흑":"백")} 차례";
         if(gradeFinish)Status=$"증강 소진 · 흑 {Cards.GetCardGradeTotal(CardManager.PlayerSide.Black):0.#} / 백 {Cards.GetCardGradeTotal(CardManager.PlayerSide.White):0.#} · {(Board.winner==3?"무승부":Board.winner==1?"흑 승리":"백 승리")}";
         if(Board.winner==0&&Board.premoveSetup!=0)Status=$"야리나오시다 · 예약 위치 {Board.Premoves(Board.premoveSetup).Length}/6 선택 · 선택 후 이번 턴은 직접 착수하세요";
-        if(Board.winner==0&&Shotgun.active)Status="샷건 난타 · 3초 동안 클릭할 때마다 내려찍습니다";
+        if(Board.winner==0&&Shotgun.active)Status=Shotgun.card==37?$"잔불 · 3초 동안 느리게 따라오는 불길로 상대 돌을 태우세요 (남은 {Shotgun.maxHits-Shotgun.hits}회)":"샷건 난타 · 3초 동안 클릭할 때마다 내려찍습니다";
+        if(Board.winner==0&&Board.IsAbilitySealed(Board.turn))Status+=$" · 증강 봉인 {Board.abilitySealTurns[Board.turn]}턴";
         if((command.kind=="place"||command.kind=="piece")&&Board.blockedPremoves>0)Status+=" · 야리나오시다 예약 묶음 취소";
         if(Board.winner!=0)Cards.EndMatch();
         Render();
         if(placements.Count>0)PlayPlacementCues();
         bool fromMysteryBox=command.kind=="ability"&&command.id==0;
-        if(usedAbility>=0&&(!AugmentVisibility.IsSecret(usedAbility)||fromMysteryBox))
+        if(!revealedHiddenStone&&usedAbility>=0&&(!AugmentVisibility.IsSecret(usedAbility)||fromMysteryBox))
         {
             var removed=new List<int>();var changedCells=new List<int>();var beforeColors=new List<int>();var afterColors=new List<int>();int changed=0;
             for(int p=0;p<361;p++)
@@ -332,9 +371,25 @@ public sealed class AugmentMatch : MonoBehaviour
             }
             // Vacated origins of movement/sorting are not destroyed stones.
             bool moved=usedAbility==3||usedAbility==13||usedAbility==17;
-            if(moved||usedAbility==9)removed.Clear();
+            // Knocked stones moved; only the ones that flew off the board were lost, and the board shows those.
+            bool knocked=usedAbility==27||usedAbility==44||usedAbility==45||usedAbility==46;
+            if(moved||knocked||usedAbility==9)removed.Clear();
             string title=Cards.CardList.Find(c=>c.Name==usedAbility)?.DisplayName??"증강";
             string detail=usedAbility==20?(Board.lastFlipResult==1?"앞면 · 흑돌 ↔ 백돌 색 교환":$"뒷면 · 내 돌 제거 {removed.Count}칸"):usedAbility==9?"절대 고정 돌 착탄 · 주변 3×3의 돌을 바깥으로 한 칸 밀어냅니다":moved?$"이동 완료 · 변경 {changed}칸":$"효과 적용 · 변경 {changed}칸 / 제거 {removed.Count}칸";
+            if(usedAbility==51)detail="상대가 숨긴 증강을 모두 확인했습니다";
+            if(usedAbility==32&&Board.lastDispelFound==0)detail="해제할 것이 없어 상대 증강 1장을 엿보았습니다";
+            else if(usedAbility==32)detail=$"함정·투명돌·가짜 돌 {Board.lastDispelFound}개 해제";
+            if(knocked)detail=$"돌 {Board.lastKnocked}개를 밀어냈습니다";
+            if(usedAbility==34)detail=$"보급로 {Board.lastAbilityPower}칸 예고 · 다음 차례 시작에 막히기 전까지 돌이 놓입니다";
+            if(usedAbility==24)detail="폭풍 예고 · 다음 차례에 5×5의 돌을 바깥으로 날립니다 · 눈에 상대 돌이 놓이면 흩어집니다";
+            if(usedAbility==21)detail="다음 차례에 2수 · 두 돌 모두 6목 가능";
+            if(usedAbility==38)detail="다음 차례에 2수 · 마지막 돌만 6목 가능 · 상대가 증강을 쓰면 끊깁니다";
+            if(usedAbility==23)detail="방벽 건설 · 상대 차례 3번 동안 유지";
+            if(usedAbility==28||usedAbility==35)detail="고정 돌 · 상대 차례 3번 동안 유지";
+            if(usedAbility==29)detail=$"타격 {Board.lastAbilityPower}단계{(Board.lastAbilityPower>=5?" · 완벽한 타이밍!":"")} · 제거 {removed.Count}칸";
+            if(usedAbility==36)detail=$"방패 {AugmentAim.ShieldRadius(Board.lastAbilityPower)*2+1}×{AugmentAim.ShieldRadius(Board.lastAbilityPower)*2+1} · 다음 내 차례까지 보호";
+            if(usedAbility==42)detail=$"멈춘 수 {Board.lastAbilityPower} · {(IsPrimeNumber(Board.lastAbilityPower)?"소수! 상대 최근 돌 2개 제거":"소수 아님 · 상대 최근 돌 1개 제거")}";
+            if(usedAbility==27)detail=$"오방진 기운 {Board.lastAbilityPower}칸 · 돌 {Board.lastKnocked}개를 밀어냈습니다";
             if(removed.Count>0)
             {
                 var coordinates=removed.GetRange(0,Math.Min(3,removed.Count)).ConvertAll(p=>$"({p%19+1},{p/19+1})");
@@ -355,6 +410,17 @@ public sealed class AugmentMatch : MonoBehaviour
             effectRevision=Revision;outcomes.Add(lastEffect);if(outcomes.Count>128)outcomes.RemoveAt(0);
             PlayPublicEffect(lastEffect);
         }
+        // Sprung traps, counters and announced effects are public the moment they resolve.
+        foreach(var boardEvent in Board.boardEvents)
+        {
+            string text=DescribeBoardEvent(boardEvent);if(text==null)continue;
+            if(AugmentVisibility.IsSecret(boardEvent.card))Cards.RevealUsedCard(boardEvent.owner==1,boardEvent.card);
+            int cell=boardEvent.cell;
+            lastEffect=new Command{kind="event",side=boardEvent.owner,id=boardEvent.card,x=cell>=0?cell%19:9,y=cell>=0?cell/19:9,revision=Revision,result=text};
+            effectRevision=Revision;outcomes.Add(lastEffect);if(outcomes.Count>128)outcomes.RemoveAt(0);
+            Status+=" · "+text.Replace("\n"," · ");
+            PlayPublicEffect(lastEffect);
+        }
         if(revealedHiddenStone)MatchReviewSession.Record("착수 실패 · 투명돌 발견",Capture());
         else if(command.kind=="place"&&history.Count>0)MatchReviewSession.Record(history[history.Count-1],Capture());
         else if(fromMysteryBox)MatchReviewSession.Record("개꿀잼 상자",Capture());
@@ -362,9 +428,36 @@ public sealed class AugmentMatch : MonoBehaviour
         if(Board.winner!=0)QueueResult();
         return true;
     }
-    private static bool IsReplayableEffect(Command effect)=>effect!=null&&(effect.kind=="conversion"||effect.kind=="effect"&&(!AugmentVisibility.IsSecret(effect.id)||effect.fromMysteryBox));
+    private string DescribeBoardEvent(AugmentBoard.BoardEvent e)
+    {
+        string side=e.owner==1?"흑":"백",title=Cards.CardList.Find(c=>c.Name==e.card)?.DisplayName??"증강";
+        switch(e.card)
+        {
+            case 24:return e.kind==0?$"{side} · {title}\n폭풍의 눈이 막혀 폭풍이 흩어졌습니다":$"{side} · {title}\n폭풍이 돌 {e.value}개를 바깥으로 날려 보냈습니다";
+            case 26:return e.kind==0?$"{side} · {title} 발동\n사라진 돌 {e.value}개가 되살아났습니다":e.value>0?$"{side} · {title}\n둥지에서 최근 잃은 돌 1개가 되살아났습니다":null;
+            case 30:return $"{side} · {title} 발견\n기름에 돌이 미끄러졌습니다";
+            case 34:return e.value>0?$"{side} · {title}\n보급 돌 {e.value}개가 도착했습니다":$"{side} · {title}\n보급로가 끊겨 보급에 실패했습니다";
+            case 38:return e.kind==0?$"{side} · {title}\n상대 증강에 충전이 끊겼습니다":$"{side} · {title}\n충전 완료 · 이번 차례 2수";
+            case 39:return $"{side} · {title} 발동\n살얼음 위의 돌이 부서져 차례가 넘어갑니다";
+            case 41:
+            {
+                if(e.kind==1)return $"{side} · {title} 만료\n상대 지속 효과 {e.value}개 해제";
+                if(e.kind==2)return $"{side} · {title} 위약금\n이번 차례 2수 · 마지막 돌만 6목 가능";
+                string breach=e.value<0?"비공개 증강":Cards.CardList.Find(c=>c.Name==e.value)?.DisplayName??"증강";
+                return $"{side} · {title} 위반!\n{(e.owner==1?"백":"흑")}이 {breach}을(를) 써서 {side}은 다음 차례에 2수";
+            }
+            default:return null;
+        }
+    }
+    private static bool IsReplayableEffect(Command effect)=>effect!=null&&(effect.kind=="conversion"||effect.kind=="event"||effect.kind=="effect"&&(!AugmentVisibility.IsSecret(effect.id)||effect.fromMysteryBox));
     private void PlayPublicEffect(Command effect)
     {
+        if(effect!=null&&effect.kind=="event")
+        {
+            AugmentEffectView.Play(transform,guide,effect.id,effect.x,effect.y,1,new int[361],new int[361],default,null,true);
+            return;
+        }
+        if(effect!=null&&LocalSide!=0&&effect.side!=LocalSide&&AugmentVisibility.IsSecret(effect.id))return;
         if(effect!=null&&effect.kind=="conversion")
         {
             AbilityScreenView.PlayConversion(transform,guide,effect.conversions,stoneVisuals);
@@ -451,6 +544,7 @@ public sealed class AugmentMatch : MonoBehaviour
     public string CaptureForSide(int side)
     {
         var state=JsonUtility.FromJson<Snapshot>(Capture());
+        state.board.HidePrivateExpansionState(side);
         HidePrivateBoxResult(state.effect,side);
         if(state.outcomes!=null)foreach(var effect in state.outcomes)HidePrivateBoxResult(effect,side);
         // The charge is public; its aim and growing radius belong only to the caster.
@@ -468,12 +562,15 @@ public sealed class AugmentMatch : MonoBehaviour
         int[] ids=side==1?state.cards.white:state.cards.black;
         bool[] used=side==1?state.cards.whiteUsed:state.cards.blackUsed;
         int[] resolved=side==1?state.cards.whiteResolved:state.cards.blackResolved;
+        bool[] revealed=side==1?state.cards.whiteRevealed:state.cards.blackRevealed;
         // A used card becomes public; unrevealed inventory slots retain only their count.
-        for(int i=0;i<ids.Length;i++)if(!used[i]){ids[i]=-1;if(resolved!=null&&i<resolved.Length)resolved[i]=-1;}
+        for(int i=0;i<ids.Length;i++)if(AugmentVisibility.HidesInventory(resolved!=null&&i<resolved.Length&&resolved[i]>=0?resolved[i]:ids[i],used[i],side,3-side,revealed!=null&&i<revealed.Length&&revealed[i]))
+        {ids[i]=-1;used[i]=false;if(resolved!=null&&i<resolved.Length)resolved[i]=-1;}
         if(AugmentVisibility.IsSecret(state.board.lastAbility))
         {
             if(state.cards.turnBlack!=(side==1))state.cards.used=false;
-            state.board.lastAbility=-1;
+            state.board.lastAbility=-1;state.board.lastAbilityX=state.board.lastAbilityY=0;
+            state.board.lastAbilityDx=state.board.lastAbilityDy=state.board.lastAbilityPower=0;
         }
         if(state.effect!=null&&state.effect.kind=="effect"&&!state.effect.fromMysteryBox&&AugmentVisibility.IsSecret(state.effect.id))state.effect=null;
         // Offers, unused inventory IDs and the draw seed remain private.
@@ -491,8 +588,8 @@ public sealed class AugmentMatch : MonoBehaviour
     private static void HidePrivateBoxResult(Command effect,int viewer)
     {
         if(effect==null||!effect.fromMysteryBox||effect.side==viewer||!AugmentVisibility.IsSecret(effect.id))return;
-        effect.x=effect.y=effect.dx=effect.dy=effect.power=0;
-        if(effect.result!=null)effect.result=effect.result.Split('\n')[0];
+        effect.x=effect.y=effect.dx=effect.dy=effect.power=0;effect.id=-1;
+        effect.result="비공개 증강";
         effect.removed=effect.changedCells=effect.beforeColors=effect.afterColors=Array.Empty<int>();
         effect.sortMotions=null;effect.captures=null;
     }
@@ -519,7 +616,7 @@ public sealed class AugmentMatch : MonoBehaviour
         Waiting=false;Meteor=state.meteor??new MeteorCharge();if(Meteor.active)Meteor.deadline=Now+state.meteorRemaining;
         Shotgun=state.shotgun??new ShotgunBurst();if(Shotgun.active)Shotgun.deadline=Now+state.shotgunRemaining;
         Clock=state.clock??new MatchClock();UpdateClockUI();
-        selected=Shotgun.active&&CanControl(Shotgun.side)?1:Meteor.active&&CanControl(Meteor.side)?11:-1;pieceMove=false;dragging=false;targetView?.Hide();Waiting=false;history.Clear();history.AddRange(state.history);
+        selected=Shotgun.active&&CanControl(Shotgun.side)?Shotgun.card:Meteor.active&&CanControl(Meteor.side)?11:-1;pieceMove=false;dragging=false;targetView?.Hide();Waiting=false;history.Clear();history.AddRange(state.history);
         Cards.Restore(state.cards);Render();
         if(showPlacement&&!IsReviewMode)PlayPlacementCues();
         if(!IsReviewMode)
@@ -553,7 +650,8 @@ public sealed class AugmentMatch : MonoBehaviour
     private System.Collections.IEnumerator OpenResult()
     {
         yield return new WaitForSecondsRealtime(.45f);
-        while(AugmentEffectView.IsAbilityAnimating(transform))yield return null;
+        float deadline=Time.unscaledTime+2.5f;
+        while(AugmentEffectView.IsAbilityAnimating(transform)&&Time.unscaledTime<deadline)yield return null;
         SceneManager.LoadSceneAsync(MatchReviewSession.ResultScene);
     }
     private void Update()
@@ -666,8 +764,11 @@ public sealed class AugmentMatch : MonoBehaviour
     private Vector2Int Cell(Vector3 world){Vector2 p=Grid(world);return new Vector2Int(Mathf.RoundToInt(p.x),Mathf.RoundToInt(p.y));}
     private Vector2Int HoverCell(Vector3 world)
     {
-        var cell=Cell(selected==1?shotgunAim:world);
+        // Shotgun fists and the embers' flame trail the pointer slowly.
+        var cell=Cell(selected==1||selected==37?shotgunAim:world);
         if(selected==2)cell.x+=Mathf.RoundToInt(AugmentAim.StackOffset(Time.unscaledTime-stackStarted));
+        if(selected==25){int star=AugmentAim.StarAt(Time.unscaledTime-stackStarted);cell=new Vector2Int(star%19,star/19);}
+        if(selected==46)cell+=AugmentAim.OrbitOffset(Time.unscaledTime-stackStarted);
         return cell;
     }
     private void HandlePointer(Vector3 world,bool pressed,bool released,bool overUI)
@@ -698,12 +799,12 @@ public sealed class AugmentMatch : MonoBehaviour
             if(pressed&&!overUI)Submit(new Command{kind="meteor-tap",side=Meteor.side});
             return;
         }
-        if(selected==3)
+        if(selected>=0&&AugmentAim.Slingshot(selected))
         {
             if(pressed&&!overUI)
             {
                 var origin=Cell(world);
-                if(!AugmentBoard.Inside(origin.x,origin.y)||Board.At(origin.x,origin.y)!=Board.turn){Status="내 돌을 잡고 뒤로 당겨주세요.";return;}
+                if(!AugmentBoard.Inside(origin.x,origin.y)||Board.VisibleAt(origin.x,origin.y,ViewingSide)!=Board.turn){Status="내 돌을 잡고 뒤로 당겨주세요.";return;}
                 dragOrigin=origin;dragging=true;
             }
             if(!dragging)return;
@@ -711,7 +812,29 @@ public sealed class AugmentMatch : MonoBehaviour
             if(aimed){dx=preciseDirection.x;dy=preciseDirection.y;power=pullPower;}
             if(!released)return;
             dragging=false;if(overUI||!aimed)return;
-            Submit(new Command{kind="ability",side=side,id=3,x=dragOrigin.x,y=dragOrigin.y,dx=dx,dy=dy,power=power});return;
+            Submit(new Command{kind="ability",side=side,id=selected,x=dragOrigin.x,y=dragOrigin.y,dx=dx,dy=dy,power=power});return;
+        }
+        if(selected>=0&&AugmentAim.Gauge(selected))
+        {
+            // Press the target, hold while the gauge swings, release at the right moment.
+            if(pressed&&!overUI)
+            {
+                var origin=Cell(world);if(!AugmentBoard.Inside(origin.x,origin.y))return;
+                if(!ValidTarget(origin,Vector2Int.zero)){Status=$"{Cards.CardList.Find(c=>c.Name==selected)?.DisplayName}: {AimHint(selected)}";return;}
+                dragOrigin=origin;dragging=true;catapultChargeStarted=Time.unscaledTime;
+            }
+            if(!dragging)return;
+            power=AugmentAim.GaugeLevel(selected,Time.unscaledTime-catapultChargeStarted);
+            if(!released)return;
+            dragging=false;if(overUI)return;
+            Submit(new Command{kind="ability",side=side,id=selected,x=dragOrigin.x,y=dragOrigin.y,dx=1,dy=0,power=power});return;
+        }
+        if(selected==25)
+        {
+            // The click time decides which star point the light rests on.
+            if(!pressed||overUI)return;
+            int star=AugmentAim.StarAt(Time.unscaledTime-stackStarted);
+            Submit(new Command{kind="ability",side=side,id=25,x=star%19,y=star/19,dx=1,dy=0,power=1});return;
         }
         if(selected==9)
         {
@@ -732,12 +855,14 @@ public sealed class AugmentMatch : MonoBehaviour
                 var origin=Cell(world);
                 if(!AugmentBoard.Inside(origin.x,origin.y))return;
                 int stone=Board.At(origin.x,origin.y);
-                if(selected==3&&stone!=Board.turn){Status="내 돌을 누른 뒤 뒤로 당겨주세요.";return;}
                 if(selected==17&&(stone==0||stone==3||stone==5||stone==AugmentBoard.GolemCell)){Status="이동할 수 있는 돌을 골라주세요.";return;}
+                int seen=Board.VisibleAt(origin.x,origin.y,ViewingSide);
+                if((selected==22||selected==45)&&seen!=Board.turn){Status="내 돌을 누른 뒤 방향으로 드래그하세요.";return;}
+                if((selected==34||selected==48)&&seen!=0){Status="빈 교차점을 누른 뒤 드래그하세요.";return;}
                 dragOrigin=origin;dragging=true;
             }
             if(!dragging)return;
-            bool aimed=AugmentAim.Drag(dragOrigin,Grid(world),selected==3,out Vector2Int direction,out int strength);
+            bool aimed=AugmentAim.Drag(dragOrigin,Grid(world),false,out Vector2Int direction,out int strength);
             dx=direction.x;dy=direction.y;power=selected==17||selected==13?1:strength;
             if(!released)return;
             dragging=false;
@@ -813,9 +938,15 @@ public sealed class AugmentMatch : MonoBehaviour
             var direction=new Vector2Int(dx,dy);
             var cells=AugmentAim.Cells(Meteor.active?11:selected,cell,direction,Meteor.active?MeteorCharge.Power(Meteor.clicks):selected==11?2:power);
             bool valid=ValidTarget(cell,direction);
-            Color color=selected==1||!valid?new Color(1,.12f,.12f):new Color(.25f,1,.55f);
-            targetView.Show(cells,guide.centerPos,guide.gap,color,dragging?(Vector2Int?)dragOrigin:null,direction,selected==17?1:power,
-                dragging&&selected==3?(Vector3?)world:null);
+            Color color=selected==1||selected==37||!valid?new Color(1,.12f,.12f):new Color(.25f,1,.55f);
+            // A gauge charges in place, so it draws no drag arrow.
+            bool gauge=AugmentAim.Gauge(selected);
+            Vector3? flightEnd=null;
+            if(dragging&&(selected==31||selected==40)&&cells.Count>0)
+            {var last=cells[cells.Count-1];flightEnd=new Vector3(guide.centerPos.x+(last.x-9)*guide.gap,guide.centerPos.y-(last.y-9)*guide.gap,-.2f);}
+            targetView.Show(cells,guide.centerPos,guide.gap,color,dragging&&!gauge?(Vector2Int?)dragOrigin:null,direction,selected==17?1:power,
+                dragging&&AugmentAim.Slingshot(selected)?(Vector3?)world:null,flightEnd);
+            if(selected==25||selected==46)ShowPlacementMarker(cell,valid);
             if(!valid)ShowPlacementMarker(cell,false);
             return;
         }
@@ -857,6 +988,28 @@ public sealed class AugmentMatch : MonoBehaviour
             int target=Board.VisibleAt(destination.x,destination.y,ViewingSide);
             return selected==17?target==0:target!=3&&target!=5;
         }
+        int own=Board.turn,enemy=3-Board.turn;
+        if(selected==22||selected==28||selected==31||selected==40||selected==45)
+        {
+            if(value!=own)return false;
+            if(!dragging)return true;
+            if(selected==31)
+            {
+                var landing=AugmentAim.EmberLanding(cell,direction,power);
+                if(!AugmentBoard.Inside(landing.x,landing.y)||landing==cell)return false;
+                return Board.VisibleAt(landing.x,landing.y,ViewingSide)==enemy
+                    ||Board.powers.Exists(e=>e.id==30&&Mathf.Max(Mathf.Abs(e.anchor%19-landing.x),Mathf.Abs(e.anchor/19-landing.y))<=1);
+            }
+            if(selected==40)
+            {
+                foreach(var c in AugmentAim.Ray(cell,direction,AugmentAim.LanceLength(power)))
+                {int seen=Board.VisibleAt(c.x,c.y,ViewingSide);if(seen==0||seen==4)continue;return seen==enemy&&!Board.IsAnchored(c.x,c.y);}
+                return false;
+            }
+            return direction!=Vector2Int.zero;
+        }
+        if(selected==24||selected==27||selected==34||selected==35||selected==46||selected==48||selected==52)return value==0;
+        if(selected==33)return value==0;
         return true;
     }
     private void EnsureStackView()
@@ -908,6 +1061,8 @@ public sealed class AugmentMatch : MonoBehaviour
             if(Board.winner!=0&&Array.Exists(lastPlacements,cue=>cue!=null&&cue.cell==p))sr.sortingOrder=100;
             sr.color=c==3?new Color(.6f,.4f,.15f):c==4?Color.gray:c==5?new Color(.25f,.1f,.35f):Color.white;
             if(Board.hidden[p]!=0)sr.color=new Color(1,1,1,.45f);
+            // Only the owner can tell a decoy apart from a real stone.
+            if(Board.IsPhantom(p)&&c==ViewingSide)sr.color=new Color(1,1,1,.55f);
             if(c==3&&AugmentEffectView.Artwork!=null&&AugmentEffectView.Artwork.MeteorRock!=null)
             {
                 sr.sprite=AugmentEffectView.Artwork.MeteorRock;sr.color=Color.white;
@@ -923,6 +1078,22 @@ public sealed class AugmentMatch : MonoBehaviour
             stoneVisuals[p]=go;
         }
         RenderBlackHoles();
+        foreach(var power in Board.powers)
+        {
+            // A secret trap is drawn only for its owner until it has shown itself.
+            bool secret=AugmentVisibility.IsSecret(power.id)&&!power.revealed;
+            if(secret&&power.owner!=ViewingSide)continue;
+            // Anvils and bases already show the fixed-stone marker.
+            if(power.id==28||power.id==35)continue;
+            // The announced supply route is drawn on every point it will fill.
+            if(power.id==34&&power.marks!=null&&power.marks.Length>0)
+            {
+                foreach(int mark in power.marks){var stop=AugmentEffectView.CreateLingeringPower(transform,guide,34,mark);if(stop!=null)visuals.Add(stop);}
+                continue;
+            }
+            var aura=AugmentEffectView.CreateLingeringPower(transform,guide,power.id,power.anchor,AugmentVisibility.IsSecret(power.id));
+            if(aura!=null)visuals.Add(aura);
+        }
         for(int p=0;p<361;p++)if(Board.IsAnchored(p%19,p/19))
         {
             var pos=new Vector3(guide.centerPos.x+(p%19-9)*guide.gap,guide.centerPos.y-(p/19-9)*guide.gap,-.12f);
@@ -1050,7 +1221,7 @@ public sealed class AugmentMatch : MonoBehaviour
         if(selected<0&&!pieceMove&&!Meteor.active&&!planning&&!reservationsReady)return;
         if(guiStyle==null){guiStyle=new GUIStyle(GUI.skin.label){wordWrap=true};guiStyle.font=GuiFont;}
         GUI.skin.label.font=guiStyle.font;GUI.skin.button.font=guiStyle.font;GUI.skin.textField.font=guiStyle.font;
-        float panelHeight=selected==9?170:80;
+        float panelHeight=selected==9?170:AugmentAim.Gauge(selected)?110:80;
         float panelY=selected==9?150:Mathf.Max(8,Screen.height-panelHeight-8);
         guiStyle.normal.textColor=selected==9?Color.white:new Color(.16f,.12f,.07f);
         GUILayout.BeginArea(new Rect(Mathf.Max(8,(Screen.width-460)*.5f),panelY,460,panelHeight),selected==9?GUI.skin.box:GUIStyle.none);
@@ -1063,12 +1234,23 @@ public sealed class AugmentMatch : MonoBehaviour
         GUILayout.Label(Status,guiStyle);
         if(Shotgun.active)
         {
-            GUILayout.Label($"남은 시간 {Shotgun.Remaining(Now):0.0}초 · {Shotgun.hits}회 내려찍기 · 같은 위치도 반복 타격 가능",guiStyle);
+            GUILayout.Label(Shotgun.card==37?$"남은 시간 {Shotgun.Remaining(Now):0.0}초 · 불길이 느리게 따라옵니다 · 남은 불씨 {Shotgun.maxHits-Shotgun.hits}회":$"남은 시간 {Shotgun.Remaining(Now):0.0}초 · {Shotgun.hits}회 내려찍기 · 같은 위치도 반복 타격 가능",guiStyle);
             GUILayout.EndArea();return;
         }
-        GUILayout.Label(selected==9?"마우스로 조준 · 누르면 힘이 빠르게 왕복 · 놓으면 표시된 착탄점으로 발사":selected==3?"내 돌을 뒤로 당긴 거리만큼 힘이 쌓입니다 · 놓으면 반대 방향으로 발사":AugmentAim.Directional(selected)?"대상을 누르고 원하는 방향으로 드래그한 뒤 놓기":"표시된 범위를 확인하고 클릭",guiStyle);
+        GUILayout.Label(AimHint(selected),guiStyle);
         if(selected==2)GUILayout.Label("움직이는 돌이 목표 칸 위에 올 때 클릭하세요.",guiStyle);
-        GUILayout.Label(Meteor.active?$"남은 시간 {Meteor.Remaining(Now):0.0}초 · {Meteor.clicks}회 · 범위 {Meteor.Size}×{Meteor.Size}":selected==11?"낙하 위치 클릭 → 3초간 연타 → 자동 낙하 · 우클릭 / Esc 취소":$"세기 {power} · 우클릭 / Esc 취소",guiStyle);
+        GUILayout.Label(Meteor.active?$"남은 시간 {Meteor.Remaining(Now):0.0}초 · {Meteor.clicks}회 · 범위 {Meteor.Size}×{Meteor.Size}":selected==11?"낙하 위치 클릭 → 3초간 연타 → 자동 낙하 · 우클릭 / Esc 취소":AugmentAim.Gauge(selected)?"우클릭 / Esc 취소":$"세기 {power} · 우클릭 / Esc 취소",guiStyle);
+        if(selected>=0&&AugmentAim.Gauge(selected))
+        {
+            float charge=dragging?AugmentAim.GaugeCharge(selected,Time.unscaledTime-catapultChargeStarted):0;
+            Rect bar=GUILayoutUtility.GetRect(430,22);GUI.Box(bar,GUIContent.none);
+            // The perfect zone (top fifth) is marked in gold.
+            if(selected!=42){Color zone=GUI.color;GUI.color=new Color(1,.82f,.2f,.55f);GUI.DrawTexture(new Rect(bar.x+3+(bar.width-6)*.8f,bar.y+3,(bar.width-6)*.2f,bar.height-6),Texture2D.whiteTexture);GUI.color=zone;}
+            Rect fill=new Rect(bar.x+3,bar.y+3,(bar.width-6)*charge,bar.height-6);
+            Color old=GUI.color;GUI.color=Color.Lerp(new Color(.25f,.85f,.35f),new Color(1,.25f,.12f),charge);GUI.DrawTexture(fill,Texture2D.whiteTexture);GUI.color=old;
+            string label=selected==42?(dragging?$"숫자 {power}{(IsPrimeNumber(power)?"  ★ 소수":"")}":"누르고 있으면 숫자가 돌아갑니다"):dragging?$"게이지 {power}/5{(power>=5?"  ★ 완벽":"")}":"누르고 있으면 게이지가 움직입니다";
+            GUI.Label(bar,label,new GUIStyle(GUI.skin.label){alignment=TextAnchor.MiddleCenter,font=guiStyle.font});
+        }
         if(selected==9)
         {
             var landing=AugmentAim.CatapultLanding(new Vector2Int(9,18),new Vector2Int(dx,dy),power);
@@ -1080,6 +1262,37 @@ public sealed class AugmentMatch : MonoBehaviour
             GUI.Label(gauge,$"힘 게이지  {power}/{AugmentAim.CatapultMaxPower}",new GUIStyle(GUI.skin.label){alignment=TextAnchor.MiddleCenter,font=guiStyle.font});
         }
         GUILayout.EndArea();
+    }
+    private static bool IsPrimeNumber(int value)
+    {
+        if(value<2)return false;
+        for(int divisor=2;divisor*divisor<=value;divisor++)if(value%divisor==0)return false;
+        return true;
+    }
+    /// <summary>How to aim the selected augment. Each card's gimmick is described in one line.</summary>
+    private static string AimHint(int id)
+    {
+        switch(id)
+        {
+            case 9:return "마우스로 조준 · 누르면 힘이 빠르게 왕복 · 놓으면 표시된 착탄점으로 발사";
+            case 3:return "내 돌을 뒤로 당긴 거리만큼 힘이 쌓입니다 · 놓으면 반대 방향으로 발사";
+            case 22:return "내 돌을 누르고 넘겨받을 상대 돌 쪽으로 드래그 (3칸 안 첫 상대 돌)";
+            case 25:return "빛이 화점을 돌고 있습니다 · 원하는 화점에 빛이 올 때 클릭";
+            case 27:return "빈칸을 누르고 있으면 기운이 모입니다 · 놓으면 사방으로 퍼집니다";
+            case 29:return "누르고 있으면 망치가 오르내립니다 · 금색 구간에서 놓으면 완벽한 타격";
+            case 31:return "내 돌을 잡고 뒤로 당겼다 놓으면 불씨가 반대쪽으로 날아갑니다";
+            case 32:return "탐조등을 비출 곳을 클릭 (7×7)";
+            case 34:return "빈칸을 누르고 보급로 방향으로 드래그 (2~3칸)";
+            case 36:return "누르고 있으면 방패 크기가 변합니다 · 금색 구간에서 놓으면 7×7";
+            case 37:return "불길이 느리게 따라옵니다 · 상대 돌 위에서 클릭해 태우세요 (3회)";
+            case 40:return "내 돌을 잡고 뒤로 당겼다 놓으면 정확한 각도로 창을 던집니다";
+            case 42:return "누르고 있으면 숫자가 돌아갑니다 · 소수에서 놓으세요";
+            case 44:return "칸을 누르고 칼을 휘두를 방향으로 드래그 (양쪽 동시)";
+            case 45:return "내 돌을 누르고 드래그 · 길게 끌수록 들이받는 힘이 셉니다";
+            case 46:return "조준점이 빙글빙글 돕니다 · 원하는 칸에 올 때 클릭";
+            case 48:return "빈칸을 누르고 가짜 돌을 둘 옆 칸으로 드래그";
+            default:return AugmentAim.Directional(id)?"대상을 누르고 원하는 방향으로 드래그한 뒤 놓기":"표시된 범위를 확인하고 클릭";
+        }
     }
     private static Font GuiFont=>Resources.Load<MultiplayerMenuAssets>("MultiplayerMenuAssets")?.Font?.sourceFontFile??Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
     public async void ReturnFromReview()

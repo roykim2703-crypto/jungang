@@ -1,0 +1,961 @@
+{
+  "generator": "built-in image_gen",
+  "cards": [
+    {
+      "id": 21,
+      "file": "cards/21_와신상담.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGB",
+      "bytes": 1265179,
+      "sha256": "7388f5f3842c667d504461fbf2beba83e80bd00d3b3421c05db89a6beaa99483"
+    },
+    {
+      "id": 22,
+      "file": "cards/22_계승.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGB",
+      "bytes": 1343210,
+      "sha256": "92784f9d2f16c0a97641992ad764f9b70b84b14354b9d9a0af2de354a3bc3de8"
+    },
+    {
+      "id": 23,
+      "file": "cards/23_월_마리아.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGB",
+      "bytes": 1826823,
+      "sha256": "adaf1b46ebabe75071b980acaee9d6a646408950ee5690d32cde827b73049efd"
+    },
+    {
+      "id": 24,
+      "file": "cards/24_폭풍전야.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGB",
+      "bytes": 1558613,
+      "sha256": "513784420275dba44f3036b712cf7d22c7d8d4d4271f1e81372adbad0b141bcb"
+    },
+    {
+      "id": 25,
+      "file": "cards/25_구성궁.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGB",
+      "bytes": 1646356,
+      "sha256": "28169bff92d6432e057033b3ed2e0715d38577719d7d2b9db409a2c7dc1fc0db"
+    },
+    {
+      "id": 26,
+      "file": "cards/26_불사조의_둥지.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGB",
+      "bytes": 1652827,
+      "sha256": "b035be820859b8a14178d9b56fb49094e6df30ac85684ea6070dc690b6a18461"
+    },
+    {
+      "id": 27,
+      "file": "cards/27_오방진.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGB",
+      "bytes": 1713330,
+      "sha256": "6bba8222580bec436ca43d3e8c7762ec023d9b3cadb78f0f25d4136bc380b4dd"
+    },
+    {
+      "id": 28,
+      "file": "cards/28_모루.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGB",
+      "bytes": 1541962,
+      "sha256": "4be58da635b0ec231eb6d7800ede350400b5206639f3007b490035e07c00312b"
+    },
+    {
+      "id": 29,
+      "file": "cards/29_망치_쾅_돌이_짜부.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGB",
+      "bytes": 1812348,
+      "sha256": "a48f3c419c95f4598428260db6a7f139989a2815444e2269cb7119e3e3a393cf"
+    },
+    {
+      "id": 30,
+      "file": "cards/30_기름칠.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGB",
+      "bytes": 1635225,
+      "sha256": "61fb0f1531a1e4b8b88e5a32b8835fb2eb315ff7a9d2004aa0daff57216329ae"
+    },
+    {
+      "id": 31,
+      "file": "cards/31_불씨.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGB",
+      "bytes": 1503822,
+      "sha256": "10d02f38f541d25cf97a37c94f8674b06abb1fdf4368234ddf9845719fdc8b7e"
+    },
+    {
+      "id": 32,
+      "file": "cards/32_빛의_봉인.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGB",
+      "bytes": 1653957,
+      "sha256": "57f9796faeb08007b1841b2c07325f16ef12db0bea5fd696ca66f01bd527c10a"
+    },
+    {
+      "id": 33,
+      "file": "cards/33_등잔_밑.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGB",
+      "bytes": 1519507,
+      "sha256": "89d8cb35326bb225fd0a871f90233b7bd927fc5cc30f5c63da5db81b7fb66052"
+    },
+    {
+      "id": 34,
+      "file": "cards/34_보급로.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGB",
+      "bytes": 1555565,
+      "sha256": "9221a818ca50dad65f486b56d45216ced7343e41f2b0b4bf1d7b04ca51876419"
+    },
+    {
+      "id": 35,
+      "file": "cards/35_전방기지.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGB",
+      "bytes": 1759482,
+      "sha256": "6072328c307c3bf0347efd69f1ceb5f772a49295617fe238a70ed40ee5027d0c"
+    },
+    {
+      "id": 36,
+      "file": "cards/36_브라움만_믿으라고.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGB",
+      "bytes": 1781766,
+      "sha256": "f0c1e1b4bd576d64a04bd3cdc037a8b9d7060d21b3721159d624d749d33ae284"
+    },
+    {
+      "id": 37,
+      "file": "cards/37_잔불.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGB",
+      "bytes": 1540030,
+      "sha256": "bc6bb9dcbb95e15c5e83a868d035e26d2cfa0dafe131eec9dac5bcad27f22584"
+    },
+    {
+      "id": 38,
+      "file": "cards/38_급속_충전.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGB",
+      "bytes": 1602744,
+      "sha256": "16df9178713a2f4e4d3a9ec77cbed3260afbc2f261bfe8756351e95fad82185c"
+    },
+    {
+      "id": 39,
+      "file": "cards/39_빙하의_가호.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGB",
+      "bytes": 1541545,
+      "sha256": "5de836ed4ffd3be6be90e7fd53d00166a3badd9f5625927c55a0bb8c9b400949"
+    },
+    {
+      "id": 40,
+      "file": "cards/40_무너지는_성창.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGB",
+      "bytes": 1577804,
+      "sha256": "42126598fabbbfb1073d6818313c6e581c6074b48f7f8899b3feaf172c4807b1"
+    },
+    {
+      "id": 41,
+      "file": "cards/41_휴전_협정.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGB",
+      "bytes": 1493215,
+      "sha256": "ee94efbe57bee64f3a483d3ca31045149ef12f52a5748d5202554a943c8c8d0a"
+    },
+    {
+      "id": 42,
+      "file": "cards/42_진정하자_소수를_세자.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGB",
+      "bytes": 1643167,
+      "sha256": "b2227a5fab6f114996b08e69258772368ebadacda68e3018963275f7a10fb45b"
+    },
+    {
+      "id": 43,
+      "file": "cards/43_속전속결.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGB",
+      "bytes": 1487989,
+      "sha256": "ea3b3ea342b2f0c9da1ccb8c38f7b1e3b9849ae3d09ee7c7584cbeadecbd68e4"
+    },
+    {
+      "id": 44,
+      "file": "cards/44_쌍수.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGB",
+      "bytes": 1546253,
+      "sha256": "bcab62c583c5a791b664b8b4e14841c40f5d33dc654b57ffac65688e86a7daaa"
+    },
+    {
+      "id": 45,
+      "file": "cards/45_급행_열차.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGB",
+      "bytes": 1767076,
+      "sha256": "de04cb320b599140c981f5dd0bbfb7f94ef7ca73a5e28b280934e2fb11c76635"
+    },
+    {
+      "id": 46,
+      "file": "cards/46_일점_돌파.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGB",
+      "bytes": 1915009,
+      "sha256": "c07fe70645ba9a5f7cc24b502d0ee3a0622cd3f0db51727d56ca2d4e578c3f6d"
+    },
+    {
+      "id": 47,
+      "file": "cards/47_재정비.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGB",
+      "bytes": 1533551,
+      "sha256": "bfbee3fd6286183e6ffb713b5a93393c18eaf00c880a222d35a97744a3364ee5"
+    },
+    {
+      "id": 48,
+      "file": "cards/48_동시_전개.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGB",
+      "bytes": 1740200,
+      "sha256": "e6d50566161fa87ce82affadb1b4729f1d97ecf6696a515a48548f67717e3f5d"
+    },
+    {
+      "id": 49,
+      "file": "cards/49_잉꼬_부부_녀.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGB",
+      "bytes": 1613433,
+      "sha256": "6a1007fcbe469fb8c477a8e7876f2f5af03a8d828d160bd153d63f21835c6fa3"
+    },
+    {
+      "id": 50,
+      "file": "cards/50_잉꼬_부부_남.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGB",
+      "bytes": 1552311,
+      "sha256": "8e675be3e2511592ce0fa8c4afa64d173b0114c3324925b9c12f60561618da5f"
+    },
+    {
+      "id": 51,
+      "file": "cards/51_빛의_봉인검.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGB",
+      "bytes": 1499670,
+      "sha256": "b9f93b0cd8581189d580fcdc5b73f1f843672f47f6aa8092ae93e4a5faf01789"
+    },
+    {
+      "id": 52,
+      "file": "cards/52_이거봐_돌이야.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGB",
+      "bytes": 1541974,
+      "sha256": "b6f646fab5f21479465a4710fbfedfa9de3e091ffa8b913e8e7123e0423d1960"
+    },
+    {
+      "id": 53,
+      "file": "cards/53_거인이다.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGB",
+      "bytes": 1796757,
+      "sha256": "4af4d0099c13b7430fae825c444a0302ff19d095659faae03333783114940610"
+    },
+    {
+      "id": 54,
+      "file": "cards/54_국싸무쌍.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGB",
+      "bytes": 1724260,
+      "sha256": "eb419b71de067d3fed11141d26dfab8c30c445dfb3f9f0b38c04eb67abd2e548"
+    }
+  ],
+  "effects": [
+    {
+      "id": 21,
+      "file": "effects/21_와신상담_effect.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGBA",
+      "bytes": 1319412,
+      "sha256": "f4773c74ef69ba73f6328fe76dbeac0b1bd10bc32fad460d2947149b64996d6b",
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "fully_transparent_fraction": 0.81289,
+      "corner_alpha": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "border_max_alpha": 1
+    },
+    {
+      "id": 22,
+      "file": "effects/22_계승_effect.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGBA",
+      "bytes": 1227758,
+      "sha256": "46617496c370d07da6b8d7188f533a9ceb34c28582a2d7d08d5f44b34729009d",
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "fully_transparent_fraction": 0.86441,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "border_max_alpha": 1
+    },
+    {
+      "id": 23,
+      "file": "effects/23_월_마리아_effect.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGBA",
+      "bytes": 1806463,
+      "sha256": "49be2b01e7c1868b4f4dccfb4d662a900f3753a7d3657a07922773e00e9023c6",
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "fully_transparent_fraction": 0.51906,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "border_max_alpha": 1
+    },
+    {
+      "id": 24,
+      "file": "effects/24_폭풍전야_effect.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGBA",
+      "bytes": 1150040,
+      "sha256": "145a38579b395bb104ab393c3f61f21663e430dc11af12e716275d49b8e22ff1",
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "fully_transparent_fraction": 0.7726,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "border_max_alpha": 1
+    },
+    {
+      "id": 25,
+      "file": "effects/25_구성궁_effect.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGBA",
+      "bytes": 1293180,
+      "sha256": "1b9bbac9aa29d4175f0bfe79b5be24f1f3acb78b2a96612a5543d147727d457f",
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "fully_transparent_fraction": 0.87333,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "border_max_alpha": 1
+    },
+    {
+      "id": 26,
+      "file": "effects/26_불사조의_둥지_effect.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGBA",
+      "bytes": 1320572,
+      "sha256": "781748772d79a23c8f113fab4f00c5abd0e450cafe3f9a077ef47f4f265c29d9",
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "fully_transparent_fraction": 0.77936,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "border_max_alpha": 1
+    },
+    {
+      "id": 27,
+      "file": "effects/27_오방진_effect.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGBA",
+      "bytes": 1187588,
+      "sha256": "ea778c61cfed5e694821a782a204b1624f78722d0291cf553b9f5a1b8968a10c",
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "fully_transparent_fraction": 0.90723,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "border_max_alpha": 1
+    },
+    {
+      "id": 28,
+      "file": "effects/28_모루_effect.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGBA",
+      "bytes": 1117761,
+      "sha256": "70111888b8c6e3a096b3be567e03031922ac247783e943d9382840d84e6f8a09",
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "fully_transparent_fraction": 0.7768,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "border_max_alpha": 0
+    },
+    {
+      "id": 29,
+      "file": "effects/29_망치_쾅_돌이_짜부_effect.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGBA",
+      "bytes": 1620311,
+      "sha256": "f92dbe486957f196e2b7ae97d34bccc102412068e4ea3a206a1fc5f57644b77b",
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "fully_transparent_fraction": 0.4683,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "border_max_alpha": 21
+    },
+    {
+      "id": 30,
+      "file": "effects/30_기름칠_effect.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGBA",
+      "bytes": 907212,
+      "sha256": "ecf055183bcd1705a37efcd3f00cb100c504cdccbe2525a63aef50caa8f9da40",
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "fully_transparent_fraction": 0.88466,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "border_max_alpha": 0
+    },
+    {
+      "id": 31,
+      "file": "effects/31_불씨_effect.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGBA",
+      "bytes": 1093346,
+      "sha256": "15501566860a16dc5ab759c579be96959a66de06417ab68503c549edcb21b471",
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "fully_transparent_fraction": 0.85267,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "border_max_alpha": 1
+    },
+    {
+      "id": 32,
+      "file": "effects/32_빛의_봉인_effect.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGBA",
+      "bytes": 1260163,
+      "sha256": "3c8ecc967e987e26d0f45bf6d12e10bc01e0857ea1fa376ad4fbcfbc9179a175",
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "fully_transparent_fraction": 0.84663,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "border_max_alpha": 1
+    },
+    {
+      "id": 33,
+      "file": "effects/33_등잔_밑_effect.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGBA",
+      "bytes": 1226327,
+      "sha256": "c58454d2aa29396521d2df0e90bcfc3f19bb7af9c921f343a2d2d706277c9a60",
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "fully_transparent_fraction": 0.58923,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "border_max_alpha": 3
+    },
+    {
+      "id": 34,
+      "file": "effects/34_보급로_effect.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGBA",
+      "bytes": 968313,
+      "sha256": "5b9d233c88bdb277c542989482d97909d01cf5511ee193523d2b0f7f9a45df31",
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "fully_transparent_fraction": 0.9244,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "border_max_alpha": 1
+    },
+    {
+      "id": 35,
+      "file": "effects/35_전방기지_effect.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGBA",
+      "bytes": 1313645,
+      "sha256": "d701d5768ec9818cdf37fb10457ff31e839bb8bb2f324b795b99b0cbb5bcfa9d",
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "fully_transparent_fraction": 0.83806,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "border_max_alpha": 1
+    },
+    {
+      "id": 36,
+      "file": "effects/36_브라움만_믿으라고_effect.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGBA",
+      "bytes": 1424716,
+      "sha256": "6677704fc0caa0e51475ff89f0093cdab2d0bf2596d7afccabad7e61c64c9fbc",
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "fully_transparent_fraction": 0.72918,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "border_max_alpha": 1
+    },
+    {
+      "id": 37,
+      "file": "effects/37_잔불_effect.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGBA",
+      "bytes": 986327,
+      "sha256": "474efe78cabf7856a3a470cdb6641d720b10347d5066a6ac22be6b6d7e8981c8",
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "fully_transparent_fraction": 0.93422,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "border_max_alpha": 0
+    },
+    {
+      "id": 38,
+      "file": "effects/38_급속_충전_effect.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGBA",
+      "bytes": 1307388,
+      "sha256": "6dd12c10d1ef3fe7cc05f295a6820fa9b66f030f6098a515abc6bdee5ecb61dc",
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "fully_transparent_fraction": 0.69125,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "border_max_alpha": 1
+    },
+    {
+      "id": 39,
+      "file": "effects/39_빙하의_가호_effect.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGBA",
+      "bytes": 1295690,
+      "sha256": "9c298d8e22b7ccce1ec71d1b5ea82272ce0d621fce4f644b9d3856dbc20d0338",
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "fully_transparent_fraction": 0.81648,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "border_max_alpha": 1
+    },
+    {
+      "id": 40,
+      "file": "effects/40_무너지는_성창_effect.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGBA",
+      "bytes": 951718,
+      "sha256": "cddc276346ef82f63fbba7dc786dc0ca20346ac119d52409bd1335dff51e09f0",
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "fully_transparent_fraction": 0.92399,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "border_max_alpha": 0
+    },
+    {
+      "id": 41,
+      "file": "effects/41_휴전_협정_effect.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGBA",
+      "bytes": 1161840,
+      "sha256": "211e7391b77d523d3b855f727fe09e2e333274cc4956de914001a797359e2d31",
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "fully_transparent_fraction": 0.89274,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "border_max_alpha": 1
+    },
+    {
+      "id": 42,
+      "file": "effects/42_진정하자_소수를_세자_effect.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGBA",
+      "bytes": 1350937,
+      "sha256": "d0a2defe70b31db1ee4b44e534ab7fd9c4f6542e6fd14d2f1e6beea261f1e3f1",
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "fully_transparent_fraction": 0.72098,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "border_max_alpha": 1
+    },
+    {
+      "id": 43,
+      "file": "effects/43_속전속결_effect.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGBA",
+      "bytes": 1162507,
+      "sha256": "f20102febf87006625ef719378eba526562d52c3765faae837284e89d1bbcf18",
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "fully_transparent_fraction": 0.85232,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "border_max_alpha": 1
+    },
+    {
+      "id": 44,
+      "file": "effects/44_쌍수_effect.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGBA",
+      "bytes": 1189460,
+      "sha256": "4837c7caf169cea90a831cd4222a27526f8bde2c3b29586010398240b73a4865",
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "fully_transparent_fraction": 0.88226,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "border_max_alpha": 1
+    },
+    {
+      "id": 45,
+      "file": "effects/45_급행_열차_effect.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGBA",
+      "bytes": 1349019,
+      "sha256": "386fd06736de6295485172cbf121ed48aa3209da1a6a2c6dd16dded21af767e9",
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "fully_transparent_fraction": 0.73088,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "border_max_alpha": 1
+    },
+    {
+      "id": 46,
+      "file": "effects/46_일점_돌파_effect.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGBA",
+      "bytes": 1068196,
+      "sha256": "4342c1d8f89941c847d510cba8df48b0bf66e14d3260626a22d2355c71c92310",
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "fully_transparent_fraction": 0.91188,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "border_max_alpha": 1
+    },
+    {
+      "id": 47,
+      "file": "effects/47_재정비_effect.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGBA",
+      "bytes": 1073059,
+      "sha256": "90fd7051bb8be13162039c219c4a6870848efaa38cc316e694dd25935f7e2fa6",
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "fully_transparent_fraction": 0.89961,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "border_max_alpha": 1
+    },
+    {
+      "id": 48,
+      "file": "effects/48_동시_전개_effect.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGBA",
+      "bytes": 1236973,
+      "sha256": "7b83f667f5814bb1fa65704b48924d2babb3d9cc5396a6d1a6d12eea602f7ed7",
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "fully_transparent_fraction": 0.79753,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "border_max_alpha": 1
+    },
+    {
+      "id": 49,
+      "file": "effects/49_잉꼬_부부_녀_effect.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGBA",
+      "bytes": 1308751,
+      "sha256": "5ce398c711790804c7cba53d6a78b6def7c503993cdd3a083defe9f9d4b478cd",
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "fully_transparent_fraction": 0.79342,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "border_max_alpha": 0
+    },
+    {
+      "id": 50,
+      "file": "effects/50_잉꼬_부부_남_effect.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGBA",
+      "bytes": 1217386,
+      "sha256": "68337630dfd4152f9d3a842b29395cd34d657f5955fe5d53a3a224c06b718dcb",
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "fully_transparent_fraction": 0.74948,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "border_max_alpha": 1
+    },
+    {
+      "id": 51,
+      "file": "effects/51_빛의_봉인검_effect.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGBA",
+      "bytes": 1410507,
+      "sha256": "8ed938eec5066ecf0e6faa37ddc990427dc45535e120fe989c5415f41280c7aa",
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "fully_transparent_fraction": 0.74558,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "border_max_alpha": 1
+    },
+    {
+      "id": 52,
+      "file": "effects/52_이거봐_돌이야_effect.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGBA",
+      "bytes": 1187591,
+      "sha256": "72c658a8c307317264c511aca6638f782d8c75b194b9adf55c936127caf5b102",
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "fully_transparent_fraction": 0.86696,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "border_max_alpha": 1
+    },
+    {
+      "id": 53,
+      "file": "effects/53_거인이다_effect.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGBA",
+      "bytes": 1689895,
+      "sha256": "7b453e5663292616e1d6c232278d4bb61d91177ebf3ba41f9c80fdaba83c6dae",
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "fully_transparent_fraction": 0.6204,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "border_max_alpha": 1
+    },
+    {
+      "id": 54,
+      "file": "effects/54_국싸무쌍_effect.png",
+      "width": 1536,
+      "height": 1024,
+      "mode": "RGBA",
+      "bytes": 2194723,
+      "sha256": "5535858f76b2dd9526d58b2f4bbd3edc79979cd4fb31e437eaaa73a3222d3ced",
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "fully_transparent_fraction": 0.37792,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "border_max_alpha": 1
+    }
+  ],
+  "issues": [],
+  "prompt_records": 68
+}

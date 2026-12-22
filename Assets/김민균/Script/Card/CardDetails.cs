@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -7,6 +10,7 @@ using UnityEngine.UI;
 public sealed class CardDetails : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
 {
     private const float PreviewWidth = 400f;
+    private const float RelatedWidth = 320f;
     private static CardDetails current;
     private TMP_Text sourceTitle;
     private string title, description, grade;
@@ -17,13 +21,17 @@ public sealed class CardDetails : MonoBehaviour, IPointerEnterHandler, IPointerE
     private Vector2 startPosition, endPosition;
     private float progress, startScale, finalScale;
     private bool used;
+    private IReadOnlyList<CardManager.CardData> relatedCards=Array.Empty<CardManager.CardData>();
+    private string relatedKey="";
 
-    public void Bind(TMP_Text titleText, string body, string value, Sprite picture, Sprite background,bool isUsed=false)
+    public void Bind(TMP_Text titleText, string body, string value, Sprite picture, Sprite background,bool isUsed=false,
+        IReadOnlyList<CardManager.CardData> related=null)
     {
-        bool changed = title != titleText.text || description != body || grade != value || artwork != picture||used!=isUsed;
+        string nextRelatedKey=related==null?"":string.Join(",",related.Select(card=>card.Name));
+        bool changed = title != titleText.text || description != body || grade != value || artwork != picture||used!=isUsed||relatedKey!=nextRelatedKey;
         sourceTitle = titleText;
         title = titleText.text; description = body; grade = value; artwork = picture; frame = background;
-        used=isUsed;
+        used=isUsed;relatedCards=related??Array.Empty<CardManager.CardData>();relatedKey=nextRelatedKey;
         if (changed && overlay != null) { Hide(); Show(); }
     }
 
@@ -91,14 +99,40 @@ public sealed class CardDetails : MonoBehaviour, IPointerEnterHandler, IPointerE
         Vector2 bottomLeft = RectTransformUtility.WorldToScreenPoint(camera, corners[0]);
         Vector2 topRight = RectTransformUtility.WorldToScreenPoint(camera, corners[2]);
         startPosition = (bottomLeft + topRight) * .5f;
-        finalScale = Mathf.Min(1f, (Screen.height - 24f) / height, (Screen.width - 24f) / PreviewWidth);
+        int relatedSign=startPosition.x>Screen.width*.5f?-1:1;
+        if(relatedCards.Count>0)BuildRelatedPanel(height,relatedSign);
+        float totalWidth=PreviewWidth+(relatedCards.Count>0?12f+RelatedWidth:0f);
+        finalScale = Mathf.Min(1f, (Screen.height - 24f) / height, (Screen.width - 24f) / totalWidth);
         startScale = Mathf.Min(finalScale, Mathf.Max(.1f, (topRight.y - bottomLeft.y) / height));
         float halfWidth = PreviewWidth * .5f * finalScale, halfHeight = height * finalScale * .5f;
         float x = startPosition.x > Screen.width * .5f ? bottomLeft.x - halfWidth - 12 : topRight.x + halfWidth + 12;
-        endPosition = new Vector2(Mathf.Clamp(x, halfWidth + 12, Screen.width - halfWidth - 12),
+        float leftExtent=(PreviewWidth*.5f+(relatedCards.Count>0&&relatedSign<0?12f+RelatedWidth:0f))*finalScale;
+        float rightExtent=(PreviewWidth*.5f+(relatedCards.Count>0&&relatedSign>0?12f+RelatedWidth:0f))*finalScale;
+        endPosition = new Vector2(Mathf.Clamp(x, leftExtent + 12, Screen.width - rightExtent - 12),
             Mathf.Clamp(startPosition.y, halfHeight + 12, Screen.height - halfHeight - 12));
         CardUsedAppearance.Apply(preview.gameObject,used);
         progress = 0; Animate();
+    }
+    private void BuildRelatedPanel(float height,int sign)
+    {
+        var panel=MakeRect("RelatedCards",preview);
+        panel.anchorMin=panel.anchorMax=panel.pivot=new Vector2(.5f,.5f);
+        panel.anchoredPosition=new Vector2(sign*(PreviewWidth*.5f+12f+RelatedWidth*.5f),0);
+        panel.sizeDelta=new Vector2(RelatedWidth,height);
+        var background=panel.gameObject.AddComponent<Image>();background.color=new Color(.98f,.94f,.84f,.98f);background.raycastTarget=false;RoundedUI.Apply(background,18f);
+        var heading=MakeText("RelatedHeading","연계 카드",22,TextAlignmentOptions.Center,panel);
+        PlaceInPanel(heading.rectTransform,.04f,.08f,.86f);
+        int count=Mathf.Min(3,relatedCards.Count);float available=.82f/count;
+        for(int i=0;i<count;i++)
+        {
+            var card=relatedCards[i];float top=.14f+i*available;
+            var cardTitle=MakeText("RelatedTitle",card.DisplayName,19,TextAlignmentOptions.TopLeft,panel);
+            cardTitle.fontStyle=FontStyles.Bold;PlaceInPanel(cardTitle.rectTransform,top,.07f,.86f);
+            var cardGrade=MakeText("RelatedGrade",card.GradeLabel,15,TextAlignmentOptions.TopRight,panel);
+            PlaceInPanel(cardGrade.rectTransform,top,.07f,.86f);
+            var cardBody=MakeText("RelatedDescription",card.explanation,15,TextAlignmentOptions.TopLeft,panel);
+            PlaceInPanel(cardBody.rectTransform,top+.085f,available-.105f,.86f);
+        }
     }
 
     private void Update()
@@ -123,12 +157,20 @@ public sealed class CardDetails : MonoBehaviour, IPointerEnterHandler, IPointerE
         rect.SetParent(parent, false); return rect;
     }
     private TMP_Text MakeText(string name, string content, float fontSize, TextAlignmentOptions alignment)
+        =>MakeText(name,content,fontSize,alignment,preview);
+    private TMP_Text MakeText(string name, string content, float fontSize, TextAlignmentOptions alignment,Transform parent)
     {
-        var text = MakeRect(name, preview).gameObject.AddComponent<TextMeshProUGUI>();
+        var text = MakeRect(name, parent).gameObject.AddComponent<TextMeshProUGUI>();
         text.font = sourceTitle.font; text.fontSize = fontSize; text.enableAutoSizing = false;
         text.margin = Vector4.zero; text.textWrappingMode = TextWrappingModes.Normal;
         text.alignment = alignment; text.color = new Color(.12f, .09f, .06f);
         text.raycastTarget = false; text.text = content; text.overflowMode = TextOverflowModes.Overflow; return text;
+    }
+    private static void PlaceInPanel(RectTransform rect,float top,float height,float width)
+    {
+        rect.anchorMin=rect.anchorMax=new Vector2(.5f,1);rect.pivot=new Vector2(.5f,1);
+        rect.anchoredPosition=new Vector2(0,-rect.parent.GetComponent<RectTransform>().rect.height*top);
+        rect.sizeDelta=new Vector2(RelatedWidth*width,rect.parent.GetComponent<RectTransform>().rect.height*height);
     }
     private static void Place(RectTransform rect, float top, float height, float width)
     {

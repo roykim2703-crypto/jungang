@@ -85,7 +85,7 @@ public class CardAcquisitionUI : MonoBehaviour
             slot.Button.transition = Selectable.Transition.None;
             slot.Title.text = string.IsNullOrWhiteSpace(card.DisplayName) ? $"카드 {card.Name}" : card.DisplayName;
             slot.Description.text = card.explanation;
-            slot.Value.text = $"등급 {card.Value}";
+            slot.Value.text = card.GradeLabel;
             slot.Timing.text = card.AvailableFrom == card.AvailableUntil
                 ? $"{PhaseName(card.AvailableFrom)} 획득"
                 : $"{PhaseName(card.AvailableFrom)} ~ {PhaseName(card.AvailableUntil)} 획득";
@@ -95,7 +95,7 @@ public class CardAcquisitionUI : MonoBehaviour
             if (details == null) details = slot.Button.gameObject.AddComponent<CardDetails>();
             var face = slot.Button.targetGraphic as Image;
             details.Bind(slot.Title, card.explanation, slot.Value.text + " · " + slot.Timing.text,
-                card.ItemImage, face == null ? null : face.sprite);
+                card.ItemImage, face == null ? null : face.sprite,false,manager.GetRelatedCards(card));
             slot.Button.interactable = AugmentMatch.Instance == null || AugmentMatch.Instance.CanControl(black ? 1 : 2);
             slot.Button.onClick.RemoveAllListeners();
             slot.Button.onClick.AddListener(() =>

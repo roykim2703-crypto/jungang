@@ -1,0 +1,65 @@
+name: Build macOS installers
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/build-macos.yml', 'src/**', 'electron/**', 'opgg-coach/**', 'public/**', 'scripts/**', 'build/**', 'unity/**', 'tests/**', 'index.html', 'package*.json', 'tsconfig.json', 'vite.config.ts']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15-intel
+    timeout-minutes: 40
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: node --test opgg-coach/test/*.test.mjs
+      - run: npm run dist:mac
+      - run: node scripts/smoke-macos.mjs
+        timeout-minutes: 5
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Irem-Desktop-macOS-test-builds
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            release/*-mac-arm64.dmg
+            release/*-mac-x64.dmg
+            release/*-mac-arm64.zip
+            release/*-mac-x64.zip
+            release/*-mac-manifest.json
+            release/SHA256SUMS-*-mac.txt
+            release/latest-darwin.json
+            release/mac-native-smoke-x64.json
+            release/mac-native-timeout-x64.png
+  smoke-arm64:
+    needs: build
+    if: always() && needs.build.result != 'cancelled'
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: Irem-Desktop-macOS-test-builds
+          path: release
+      - run: node scripts/smoke-macos.mjs
+        timeout-minutes: 5
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Irem-Desktop-macOS-arm64-verification
+          path: release/mac-native-smoke-arm64.json
+          if-no-files-found: error
+          retention-days: 14

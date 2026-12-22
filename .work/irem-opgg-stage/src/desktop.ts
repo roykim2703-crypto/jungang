@@ -1,0 +1,47 @@
+﻿export type PetStatus = 'idle' | 'walk' | 'thinking' | 'working' | 'success' | 'error';
+export type SkillKey='q'|'w'|'e'|'r';
+export type SkinId='default'|'alrem'|'nekomatsuri'|'snow';
+export type CompanionState={skin:SkinId;form:'human'|'cat';key:SkillKey|null;label:string;line:string;id:number;startedAt:number;until:number};
+export type PresetId='hard'|'normal'|'easy';
+export type CodexPreset={id:PresetId;name:string;model:string;effort:string};
+export type CodexModel={id:string;name:string;efforts:string[];defaultEffort:string;isDefault?:boolean};
+export type LocalPreset={id:PresetId;name:string;model:string;contextTokens:number;historyMessages:number;maxReplyTokens:number;keepAlive:string;think:boolean};
+export type LocalModelInfo={name:string;sizeBytes:number;parameters:string;quantization:string;loadedBytes:number;vramBytes:number;contextTokens:number};
+export type LocalResources={totalBytes:number;freeBytes:number;models:LocalModelInfo[]};
+export type WebSearchStatus={enabled:boolean;hasKey:boolean};
+export type OllamaSetupStatus={installed:boolean;running:boolean;models:string[];message:string};
+export type Settings = {schemaVersion?:number;features?:import('./workspace.js').FeatureSettings; project: string; editor: string; codex: string; codexApproval?:'auto'|'ask';projectKind?:'unity'|'folder';localModel?:string;codexPresets?:CodexPreset[];codexPreset?:PresetId;localPresets?:LocalPreset[];localPreset?:PresetId;localWebEnabled?:boolean;githubProjects?:{repo:string;path:string}[] };
+export type Approval = { id: string; method: string; detail: string };
+export type UsageWindow = {name:string; remainingPercent:number; windowMinutes:number|null; resetsAt:number|null};
+export type UsageInfo = {windows:UsageWindow[]; error?:string; checkedAt:number};
+export type DesktopEvent = { kind: string; text?: string; itemId?: string;sources?:{title:string;url:string}[]; approval?: Approval; status?: PetStatus; busy?: boolean; settings?:Settings; usage?:UsageInfo; plan?:{step:string;status:string}[]; companion?:CompanionState;channel?:'task'|'local';speech?:string;speechChannel?:'local'|'task';expanded?:boolean;side?:'left'|'right'|'above'|'below' };
+export interface DesktopAPI {
+ showGameCoach():Promise<void>;
+ tasks:import('./task-queue.js').TaskQueueAPI;
+ updates:import('./updates.js').UpdatesAPI;
+ platform:string;
+ workspace:import('./workspace.js').WorkspaceAPI;
+ role: 'pet' | 'chat' | 'settings' | 'github';
+ github:import('./github.js').GitHubAPI;showGitHub():Promise<void>;
+ snapshot(): Promise<{ settings: Settings; status: PetStatus; busy: boolean;companion:CompanionState;speech:string;speechChannel:'local'|'task';chatExpanded:boolean }>;
+ setChatExpanded(expanded:boolean):Promise<void>;
+ setCodexApproval(mode:'auto'|'ask'):Promise<Settings>;
+ codexModels():Promise<CodexModel[]>;saveCodexPresets(presets:CodexPreset[]):Promise<Settings>;selectCodexPreset(id:PresetId):Promise<Settings>;
+ saveLocalPresets(presets:LocalPreset[]):Promise<Settings>;selectLocalPreset(id:PresetId):Promise<Settings>;localResources():Promise<LocalResources>;unloadLocalModel(model?:string):Promise<void>;pullLocalModel(model:string):Promise<void>;
+ webSearchStatus():Promise<WebSearchStatus>;configureWebSearch(enabled:boolean,key?:string):Promise<WebSearchStatus>;clearWebSearchKey():Promise<WebSearchStatus>;
+ openLink(url:string):Promise<void>;
+ ollamaStatus():Promise<OllamaSetupStatus>;installOllama():Promise<void>;connectOllama():Promise<OllamaSetupStatus>;
+ act(key:SkillKey):Promise<CompanionState>;
+ setSkin(skin:SkinId):Promise<CompanionState>;
+ localModels():Promise<string[]>;selectLocalModel(model:string):Promise<Settings>;localChat(prompt:string,preset?:PresetId,search?:boolean):Promise<void>;resetLocalChat():Promise<void>;
+ choose(kind: 'project' | 'editor' | 'codex'): Promise<Settings>;
+ checkCodex(): Promise<string>; login(): Promise<string>; logout(): Promise<void>; usage(): Promise<UsageInfo>;
+ send(prompt: string,preset?:PresetId): Promise<void>; cancel(): Promise<void>; approve(id: string, accept: boolean): Promise<void>;
+ diff(): Promise<string>; unity(mode: 'build' | 'test'): Promise<void>;
+ showChat(): Promise<void>; hideChat(): Promise<void>; quit(): Promise<void>;
+ showSettings(): Promise<void>;
+ drag(phase: 'start' | 'move' | 'end'): void;
+ setPetInteractive(interactive:boolean):void;
+ onEvent(callback: (event: DesktopEvent) => void): () => void;
+}
+declare global { interface Window { desktop: DesktopAPI;iremFlush?:()=>Promise<void>;iremLoad?:()=>Promise<void> } }

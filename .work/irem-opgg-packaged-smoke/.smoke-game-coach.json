@@ -1,0 +1,10 @@
+{
+  "ok": true,
+  "version": "1.2.7",
+  "title": "이렘 게임 코치 · OP.GG × Ollama",
+  "form": true,
+  "source": "http://127.0.0.1:61991",
+  "models": [
+    "qwen3.5:4b"
+  ]
+}

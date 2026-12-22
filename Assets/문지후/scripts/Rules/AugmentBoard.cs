@@ -4,7 +4,7 @@ using UnityEngine;
 
 /// <summary>Authoritative, serializable grid state. All randomness is supplied by the host.</summary>
 [Serializable]
-public sealed class AugmentBoard
+public sealed partial class AugmentBoard
 {
     public int[] cells = new int[361], order = new int[361], hidden = new int[361];
     // Owner is stored only at the top-left anchor. The four cells remain occupied for rules,
@@ -42,6 +42,9 @@ public sealed class AugmentBoard
     }
     public int piece = -1, pieceOwner, pieceKind;
     public int lastAbility = -1;
+    // The authoritative aim that actually produced lastAbility. Mystery-box
+    // effects may resolve to a different origin/direction than the box click.
+    public int lastAbilityX,lastAbilityY,lastAbilityDx,lastAbilityDy,lastAbilityPower=1;
     [Serializable] public struct SortMotion { public int from,to,color,number; }
     [NonSerialized] public List<SortMotion> sortMotions = new List<SortMotion>();
     [Serializable] public struct CapturedStone { public int cell,color; }
@@ -77,7 +80,7 @@ public sealed class AugmentBoard
         if(!Inside(x,y))return 5;
         int p=y*19+x;return hidden[p]!=0&&hidden[p]!=viewer?0:cells[p];
     }
-    private bool Mutable(int p) => p >= 0 && p < 361 && cells[p] != 3 && cells[p] != 5&&cells[p]!=GolemCell&&!IsAnchored(p%19,p/19);
+    private bool Mutable(int p) => p >= 0 && p < 361 && cells[p] != 3 && cells[p] != 5&&cells[p]!=GolemCell&&!IsAnchored(p%19,p/19)&&!EffectProtects(p);
     private void Set(int p, int color)
     {
         if(p>=0&&p<361&&cells[p]==GolemCell)
@@ -87,7 +90,9 @@ public sealed class AugmentBoard
         }
         if (!Mutable(p)) return;
         ClearLargeStoneAt(p);
+        RecordFallen(p,cells[p],color);
         cells[p] = color; hidden[p] = 0; order[p] = ++sequence;
+        if(phantom!=null&&phantom.Length==361)phantom[p]=false;
         if (piece == p && color != pieceOwner) piece = -1;
     }
     private void ClearLargeStoneAt(int p)
@@ -113,6 +118,8 @@ public sealed class AugmentBoard
         {
             int stone=viewer==0?At(x,y):VisibleAt(x,y,viewer);
             if(stone!=color&&stone!=4)break;
+            // A decoy stone looks like its owner's stone but never extends the owner's line.
+            if(stone==color&&IsPhantom(y*19+x))break;
             n++;
         }
         return n;
@@ -152,22 +159,32 @@ public sealed class AugmentBoard
         automaticPlacements.Clear();
         blockedPremoves=0;
         lastPlacementVanished=false;
+        lastHiddenCollision=false;
+        lastPlacementFrozen=false;
+        lastPlacedCell=-1;
+        BeginEvents();
         if(!Inside(x,y)||winner!=0||premoveSetup!=0)return false;
         int target=y*19+x;
         if(hidden[target]!=0&&hidden[target]!=turn)
         {
             // The attempted placement is accepted as a lost turn, not a newly placed stone.
-            hidden[target]=0;revealedHiddenStone=true;replay=0;
-            if(capture==turn)capture=0;
-            FinishTurn();return true;
+            ConsumeHiddenCollision(target);revealedHiddenStone=true;return true;
         }
+        // Only the last stone of a multi-stone turn may complete six, except after Patience (21).
+        if(extraPlacements[turn]>0&&!FreeDouble(turn))augmented=true;
         if (!Legal(x,y,turn,augmented)) return false;
         int p = y * 19 + x;
+        if(TriggerIce(p))return true;
+        // Oil may move the stone, so legality is checked again on the landing cell.
+        int slid=OilSlide(p,turn);
+        if(slid!=p&&Legal(slid%19,slid/19,turn,augmented)){RevealOil(p,slid);p=slid;}
+        lastPlacedCell=p;
         bool blackHole=cells[p]==5;
         PutStone(p);
         CheckWinner();
         // The placed stone participates in victory before a non-winning stone is swallowed.
         if(blackHole&&winner==0){RestoreBlackHole(p);lastPlacementVanished=true;}
+        if(winner==0&&extraPlacements[turn]>0){extraPlacements[turn]--;return true;}
         if (replay > 0) { replay--; if (replay > 0) return true; }
         FinishTurn(); return true;
     }
@@ -192,8 +209,9 @@ public sealed class AugmentBoard
     {
         FinishOneTurn();
         // Two groups per player. Automatic turns also finish when a group is blocked.
-        for(int round=0;round<4&&winner==0;round++)
+        for(int round=0;round<32&&winner==0;round++)
         {
+            if(ShouldSkipTurn(turn)){FinishOneTurn();continue;}
             var queue=Premoves(turn);int index=premoveIndex[turn];
             if(queue.Length!=6||index>=6||premoveSetup!=0)break;
             premoveIndex[turn]+=3;
@@ -226,6 +244,7 @@ public sealed class AugmentBoard
     }
     private void FinishOneTurn()
     {
+        extraPlacements[turn]=0;ClearDouble(turn);
         moves++; if(takeover==turn)takeover=0;
         if(noSix==turn)noSix=0;
         if (giant[turn] >= 0)
@@ -233,7 +252,9 @@ public sealed class AugmentBoard
             if (cells[giant[turn]] != GolemCell) { giant[turn] = -1;giantTurns[turn]=0; }
             else if (++giantTurns[turn] >= 4) winner = turn;
         }
+        if(winner==0)TickPowers(turn);
         turn = 3 - turn;
+        if(winner==0)StartTurnPowers(turn);
     }
     public void CheckWinner()
     {
@@ -243,9 +264,10 @@ public sealed class AugmentBoard
         for (int p = 0; p < 361 && winner == 0; p++)
         {
             int color=pass==0?turn:3-turn;
-            if(cells[p]!=color||noSix==color)continue;
+            if(cells[p]!=color||noSix==color||IsPhantom(p))continue;
+            int required=nineWinRequired!=null&&nineWinRequired.Length>color&&nineWinRequired[color]?9:6;
             foreach (var d in Axes)
-                if (1 + Run(p%19,p/19,d.x,d.y,color)+Run(p%19,p/19,-d.x,-d.y,color) >= 6) { winner = color; break; }
+                if (1 + Run(p%19,p/19,d.x,d.y,color)+Run(p%19,p/19,-d.x,-d.y,color) >= required) { winner = color; break; }
         }
     }
     private void Capture(int owner)
@@ -296,16 +318,17 @@ public sealed class AugmentBoard
             if(!Mutable(target)||(cells[target]!=0&&Array.IndexOf(source,target)<0))return false;
         }
         int[] colors=new int[source.Length],stamps=new int[source.Length],invisible=new int[source.Length];
+        bool[] decoys=new bool[source.Length];EnsurePhantom();
         int largeOwner=largeStone[anchor],movedPiece=Array.IndexOf(source,piece);
         for(int i=0;i<source.Length;i++)
         {
-            int cell=source[i];colors[i]=cells[cell];stamps[i]=order[cell];invisible[i]=hidden[cell];
-            cells[cell]=0;hidden[cell]=0;order[cell]=++sequence;
+            int cell=source[i];colors[i]=cells[cell];stamps[i]=order[cell];invisible[i]=hidden[cell];decoys[i]=phantom[cell];
+            cells[cell]=0;hidden[cell]=0;phantom[cell]=false;order[cell]=++sequence;
         }
         largeStone[anchor]=0;
         for(int i=0;i<source.Length;i++)
         {
-            int cell=destination[i];cells[cell]=colors[i];order[cell]=stamps[i];hidden[cell]=invisible[i];
+            int cell=destination[i];cells[cell]=colors[i];order[cell]=stamps[i];hidden[cell]=invisible[i];phantom[cell]=decoys[i];
         }
         if(largeOwner!=0)largeStone[destination[0]]=largeOwner;
         if(movedPiece>=0)piece=destination[movedPiece];
@@ -390,20 +413,51 @@ public sealed class AugmentBoard
         sortMotions.Clear();
         capturedStones.Clear();
         stoneConversions.Clear();
-        if(winner!=0||premoveSetup!=0||!Inside(x,y)) return false;
+        lastHiddenCollision=false;
+        lastDispelFound=-1;
+        BeginEvents();
+        if(winner!=0||premoveSetup!=0||!Inside(x,y)||IsAbilitySealed(turn)) return false;
+        int caster=turn;
+        int[] before=(int[])cells.Clone(),beforeHidden=(int[])hidden.Clone();
+        if(!AbilityCore(id,x,y,dx,dy,power,random))return false;
+        AfterAbility(caster,id,before,beforeHidden);
+        return true;
+    }
+    private bool AbilityCore(int id,int x,int y,int dx,int dy,int power,Func<int,int,int> random)
+    {
+        sortMotions.Clear();
+        capturedStones.Clear();
+        stoneConversions.Clear();
+        lastHiddenCollision=false;
+        if(winner!=0||premoveSetup!=0||!Inside(x,y)||IsAbilitySealed(turn)) return false;
         int p=y*19+x, own=turn, enemy=3-turn;
+        int collision=HiddenPlacementCollision(id,x,y,dx,dy,power);
+        if(collision>=0){ConsumeHiddenCollision(collision);RememberAbility(id,x,y,dx,dy,power);return true;}
+        if(id>=21)
+        {
+            if(!ExpansionAbility(id,ref x,ref y,ref dx,ref dy,ref power,random))return false;
+            // Skill and setup cards may finish a six with their effect. Too-easy ones (instant conversions,
+            // extra stones without aim, pure luck) are refused when they would decide the game.
+            CheckWinner();if(winner!=0&&!EffectMayWin(id))return false;
+            RememberAbility(id,x,y,dx,dy,power);return true;
+        }
         int rawDx=dx,rawDy=dy;
         dx=Math.Sign(dx);dy=Math.Sign(dy);power=Math.Max(1,Math.Min(id==3?8:id==9?AugmentAim.CatapultMaxPower:id==11?5:3,power));
         if(id==0)
         {
             // Try each candidate at most once, without applying a failed candidate's partial changes.
             var candidates = new List<int>(); for(int i=1;i<=20;i++)if(i!=7)candidates.Add(i);
+            // Added cards join the box too. 47 needs the card inventory, 49/50 are paired acquisition cards and 53 needs an enemy wall, so they cannot resolve here.
+            for(int i=21;i<=54;i++)if(i!=47&&i!=49&&i!=50&&i!=53)candidates.Add(i);
             while(candidates.Count>0)
             {
                 int index=random(0,candidates.Count),candidate=candidates[index];candidates.RemoveAt(index);
                 var trial=JsonUtility.FromJson<AugmentBoard>(JsonUtility.ToJson(this));
-                if(!trial.Ability(candidate,x,y,dx,dy,power,random))continue;
-                JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(trial),this);sortMotions=trial.sortMotions;capturedStones=trial.capturedStones;stoneConversions=trial.stoneConversions;return true;
+                int resolvedX=x,resolvedY=y,resolvedDx=dx,resolvedDy=dy,resolvedPower=power;
+                if(candidate==9)ResolveMysteryCatapult(x,y,out resolvedX,out resolvedY,out resolvedDx,out resolvedDy,out resolvedPower);
+                if(!trial.AbilityCore(candidate,resolvedX,resolvedY,resolvedDx,resolvedDy,resolvedPower,random))continue;
+                JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(trial),this);sortMotions=trial.sortMotions;capturedStones=trial.capturedStones;stoneConversions=trial.stoneConversions;lastHiddenCollision=trial.lastHiddenCollision;
+                boardEvents=trial.boardEvents;lastDispelFound=trial.lastDispelFound;lastKnocked=trial.lastKnocked;return true;
             }
             return false;
         }
@@ -495,7 +549,29 @@ public sealed class AugmentBoard
                 else {var owned=new List<int>();for(int i=0;i<361;i++)if(cells[i]==own)owned.Add(i);for(int i=0;i<3&&owned.Count>0;i++){int n=random(0,owned.Count);Set(owned[n],0);owned.RemoveAt(n);}}break;
             default:return false;
         }
-        lastAbility=id;CheckWinner();return true;
+        RememberAbility(id,x,y,rawDx,rawDy,power);CheckWinner();return true;
+    }
+    private void RememberAbility(int id,int x,int y,int dx,int dy,int power)
+    {
+        lastAbility=id;lastAbilityX=x;lastAbilityY=y;lastAbilityDx=dx;lastAbilityDy=dy;lastAbilityPower=power;
+    }
+    private static void ResolveMysteryCatapult(int targetX,int targetY,out int x,out int y,out int dx,out int dy,out int power)
+    {
+        // A normal catapult always launches from the bottom-center launcher.
+        // Treat the box click as its desired target and choose the closest valid
+        // charge level, so the board state and projectile animation agree.
+        x=9;y=18;
+        Vector2 delta=new Vector2(targetX-x,targetY-y);
+        if(delta.sqrMagnitude<.001f)delta=Vector2.down;
+        delta.Normalize();dx=Mathf.RoundToInt(delta.x*1000);dy=Mathf.RoundToInt(delta.y*1000);
+        power=1;float closest=float.MaxValue;
+        for(int candidate=1;candidate<=AugmentAim.CatapultMaxPower;candidate++)
+        {
+            Vector2Int landing=AugmentAim.CatapultLanding(new Vector2Int(x,y),new Vector2Int(dx,dy),candidate);
+            if(!Inside(landing.x,landing.y))continue;
+            float distance=(landing-new Vector2Int(targetX,targetY)).sqrMagnitude;
+            if(distance<closest){closest=distance;power=candidate;}
+        }
     }
     private void Sort(List<int> segment)
     {
@@ -503,8 +579,14 @@ public sealed class AugmentBoard
         stones.Sort((a,b)=>order[a].CompareTo(order[b]));
         int[] colors=stones.ConvertAll(p=>cells[p]).ToArray();
         for(int i=0;i<stones.Count;i++)sortMotions.Add(new SortMotion{from=stones[i],to=segment[i],color=colors[i],number=i+1});
-        foreach(int p in segment)Set(p,0);
-        for(int i=0;i<colors.Length;i++)Set(segment[i],colors[i]);
+        // Sorting only rearranges stones; nothing is destroyed for the phoenix card.
+        suppressFallen=true;
+        try
+        {
+            foreach(int p in segment)Set(p,0);
+            for(int i=0;i<colors.Length;i++)Set(segment[i],colors[i]);
+        }
+        finally{suppressFallen=false;}
     }
     public bool CanMovePiece(int x,int y)
     {
@@ -515,6 +597,7 @@ public sealed class AugmentBoard
     }
     public bool MovePiece(int x,int y)
     {
+        BeginEvents();
         capturedStones.Clear();
         stoneConversions.Clear();
         automaticPlacements.Clear();

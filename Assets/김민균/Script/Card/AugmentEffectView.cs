@@ -266,18 +266,150 @@ public sealed class AugmentEffectView : MonoBehaviour
         }
         return root;
     }
-    public static void Play(Transform parent,가이드_돌_코드 guide,int id,int x,int y,int power,int[] before,int[] after,Vector2Int direction=default,int[] removedCells=null)
+    /// <param name="reveal">Plays a secret card's art too, used when its trap springs in public.</param>
+    public static void Play(Transform parent,가이드_돌_코드 guide,int id,int x,int y,int power,int[] before,int[] after,Vector2Int direction=default,int[] removedCells=null,bool reveal=false)
     {
-        if(guide==null||AugmentVisibility.IsSecret(id))return;
+        if(guide==null||AugmentVisibility.IsSecret(id)&&!reveal)return;
         var root=new GameObject("AugmentEffect_"+id);root.transform.SetParent(parent,false);
         var view=root.AddComponent<AugmentEffectView>();view.IsGolemSummon=id==14;view.IsAbilityMotion=true;
-        view.StartCoroutine(Animate(root,guide,id,x,y,power,before,after,direction));
+        var art=id>=21?Resources.Load<Sprite>("AugmentEffects/"+id):null;
+        view.StartCoroutine(art!=null?AnimateArt(root,guide,id,x,y,art):Animate(root,guide,id,x,y,power,before,after,direction));
         if(removedCells!=null&&removedCells.Length>0)
         {
             var markers=new GameObject("RemovedStoneMarkers");markers.transform.SetParent(parent,false);
             var markerView=markers.AddComponent<AugmentEffectView>();
             markerView.StartCoroutine(ShowRemovedCells(markers,guide,removedCells));
         }
+    }
+    // Added cards (ID 21+) show their authored transparent effect image at the affected spot, or board-wide for global cards.
+    // The nine-star cross and the searchlight now land on the aimed point.
+    private static bool ArtIsGlobal(int id)=>id==21||id==26||id==38||id==41||id==42||id==43||id==47||id==49||id==50||id==51||id==54;
+    private static float ArtWidthInCells(int id)
+    {
+        switch(id)
+        {
+            case 23:return 5f;case 40:return 8f;case 53:return 6f;case 54:return 15f;case 51:return 11f;
+            case 37:return 8f;case 24:case 36:return 6f;case 29:case 30:case 39:return 4.5f;case 25:return 4f;case 27:return 6f;
+            case 46:case 48:case 52:return 6f;
+            case 34:return 2.2f;
+            default:return ArtIsGlobal(id)?10f:7f;
+        }
+    }
+    private static bool ArtSlams(int id)=>id==51||id==29||id==53||id==36||id==40||id==37||id==24||id==45||id==54;
+    private static Color ArtAccent(int id)
+    {
+        switch(id)
+        {
+            case 26:case 30:case 31:case 37:return new Color(1f,.5f,.15f);
+            case 39:case 36:return new Color(.55f,.85f,1f);
+            case 24:case 38:case 43:return new Color(1f,.95f,.45f);
+            case 53:case 52:return new Color(1f,.4f,.3f);
+            case 42:case 47:return new Color(.8f,.6f,1f);
+            default:return new Color(1f,.82f,.35f);
+        }
+    }
+    // Persistent, semi-transparent version of the effect art that stays while an ongoing power is active.
+    /// <param name="ownerView">The caller already checked that this viewer may see a secret trap.</param>
+    public static GameObject CreateLingeringPower(Transform parent,가이드_돌_코드 guide,int id,int anchor,bool ownerView=false)
+    {
+        if(guide==null||id<21||AugmentVisibility.IsSecret(id)&&!ownerView)return null;
+        var sprite=Resources.Load<Sprite>("AugmentEffects/"+id);if(sprite==null)return null;
+        int x=Mathf.Clamp(anchor%19,0,18),y=Mathf.Clamp(anchor/19,0,18);
+        Vector3 center=ArtIsGlobal(id)?Position(guide,9,9):Position(guide,x,y);
+        var root=new GameObject("LingeringPower_"+id);root.transform.SetParent(parent,false);
+        var renderer=Art(root.transform,sprite,90);renderer.transform.position=center;
+        Fit(renderer,guide.gap*ArtWidthInCells(id));renderer.color=new Color(1,1,1,.28f);
+        renderer.gameObject.AddComponent<AugmentLoopingVisual>().Configure(0f,.02f);
+        return root;
+    }
+    private sealed class ArtSpark{public SpriteRenderer renderer;public Vector3 velocity;public float life,age,spin;}
+    private static IEnumerator AnimateArt(GameObject root,가이드_돌_코드 guide,int id,int x,int y,Sprite sprite)
+    {
+        Vector3 center=ArtIsGlobal(id)?Position(guide,9,9):Position(guide,Mathf.Clamp(x,0,18),Mathf.Clamp(y,0,18));
+        bool slam=ArtSlams(id);Color accent=ArtAccent(id);float gap=guide.gap;
+        const float total=2.6f;float intro=slam?.2f:.45f;
+        var renderer=Art(root.transform,sprite,118);renderer.transform.position=center;Fit(renderer,gap*ArtWidthInCells(id));
+        Vector3 fullScale=renderer.transform.localScale;float fullWidth=gap*ArtWidthInCells(id);
+        // Soft backdrop: rotating rays and a flash that sit under the artwork.
+        var rays=new List<SpriteRenderer>();
+        for(int i=0;i<14;i++)
+        {
+            var ray=Box(root.transform,new Color(accent.r,accent.g,accent.b,0));ray.sortingOrder=116;
+            ray.transform.position=center;ray.transform.rotation=Quaternion.Euler(0,0,i*360f/14);rays.Add(ray);
+        }
+        SpriteRenderer flash=null;
+        if(slam||id==54||id==21){flash=Box(root.transform,new Color(1,1,.9f,0));flash.sortingOrder=117;flash.transform.position=center;flash.transform.localScale=Vector3.one*gap*40f;}
+        var sparks=new List<ArtSpark>();var rings=new List<LineRenderer>();var ringBorn=new List<float>();
+        Camera cam=Camera.main;Vector3 camStart=cam!=null?cam.transform.position:Vector3.zero;float shake=slam?gap*.32f:gap*.08f;
+        bool impacted=false;float impactAt=slam?intro:intro*.55f;
+        for(float t=0;t<total;t+=Time.unscaledDeltaTime)
+        {
+            float fade=Mathf.Clamp01((total-t)/.6f),appear=Mathf.Clamp01(t/(slam?.07f:.2f));
+            Vector3 scale;float lift=0;
+            if(t<intro)
+            {
+                float k=t/intro;
+                if(slam){float ease=k*k*k;scale=fullScale*Mathf.Lerp(3.6f,1f,ease);}
+                else{float c=1.70158f,n=k-1;float back=1+(c+1)*n*n*n+c*n*n;scale=fullScale*Mathf.LerpUnclamped(.35f,1f,back);}
+            }
+            else
+            {
+                float after=t-intro;
+                float squash=slam?Mathf.Exp(-after*7f)*Mathf.Sin(after*28f)*.16f:0f;
+                float pulse=1f+.025f*Mathf.Sin(after*3.2f);
+                scale=new Vector3(fullScale.x*pulse*(1+squash),fullScale.y*pulse*(1-squash),fullScale.z);
+                lift=Mathf.Sin(after*2.4f)*gap*.08f;
+            }
+            renderer.transform.localScale=scale;renderer.transform.position=center+Vector3.up*lift;
+            var color=renderer.color;color.a=Mathf.Min(appear,fade);renderer.color=color;
+            if(!impacted&&t>=impactAt)
+            {
+                impacted=true;
+                for(int r=0;r<(slam?3:2);r++){var ring=PlacementRing(root.transform,Color.Lerp(accent,Color.white,r*.3f));ring.transform.position=center;ring.transform.localScale=Vector3.one*gap*.5f;rings.Add(ring);ringBorn.Add(t+r*.09f);}
+                int count=slam?56:34;
+                for(int i=0;i<count;i++)
+                {
+                    var piece=Box(root.transform,Color.Lerp(accent,Color.white,Random.value*.7f));piece.sortingOrder=121;piece.transform.position=center;
+                    float size=gap*Random.Range(.06f,slam?.2f:.13f);piece.transform.localScale=new Vector3(size,size,1);
+                    float angle=Random.value*Mathf.PI*2,speed=gap*Random.Range(slam?4f:2f,slam?14f:7f);
+                    sparks.Add(new ArtSpark{renderer=piece,velocity=new Vector3(Mathf.Cos(angle),Mathf.Sin(angle),0)*speed,life=Random.Range(.7f,1.5f),spin=Random.Range(-540f,540f)});
+                }
+            }
+            float sinceImpact=impacted?t-impactAt:0f;
+            for(int i=0;i<rays.Count;i++)
+            {
+                var ray=rays[i];float len=fullWidth*(.55f+.2f*Mathf.Sin(t*2f+i));
+                ray.transform.rotation=Quaternion.Euler(0,0,i*360f/14+t*18f);
+                ray.transform.localScale=new Vector3(len,gap*.07f,1);
+                var rc=ray.color;rc.a=impacted?Mathf.Min(.5f,sinceImpact*3f)*fade:0f;ray.color=rc;
+            }
+            if(flash!=null){var fc=flash.color;fc.a=impacted?Mathf.Clamp01(1f-sinceImpact*5f)*.7f:0f;flash.color=fc;}
+            for(int i=0;i<rings.Count;i++)
+            {
+                float age=t-ringBorn[i];if(age<0)continue;
+                float k=Mathf.Clamp01(age/.7f);rings[i].transform.localScale=Vector3.one*gap*Mathf.Lerp(.5f,ArtWidthInCells(id)*.7f,1-(1-k)*(1-k));
+                rings[i].widthMultiplier=gap*.35f*(1-k)+.01f;
+                var lc=rings[i].startColor;lc.a=1-k;rings[i].startColor=rings[i].endColor=lc;
+            }
+            for(int i=sparks.Count-1;i>=0;i--)
+            {
+                var spark=sparks[i];spark.age+=Time.unscaledDeltaTime;
+                spark.velocity+=Vector3.down*gap*9f*Time.unscaledDeltaTime;spark.velocity*=1f-1.6f*Time.unscaledDeltaTime;
+                spark.renderer.transform.position+=spark.velocity*Time.unscaledDeltaTime;
+                spark.renderer.transform.Rotate(0,0,spark.spin*Time.unscaledDeltaTime);
+                var sc=spark.renderer.color;sc.a=Mathf.Clamp01(1f-spark.age/spark.life);spark.renderer.color=sc;
+                if(spark.age>=spark.life){Destroy(spark.renderer.gameObject);sparks.RemoveAt(i);}
+            }
+            if(cam!=null)
+            {
+                float decay=impacted?Mathf.Clamp01(1f-sinceImpact/(slam?.55f:.3f)):0f;
+                Vector2 jitter=Random.insideUnitCircle*shake*decay;
+                cam.transform.position=camStart+new Vector3(jitter.x,jitter.y,0);
+            }
+            yield return null;
+        }
+        if(cam!=null)cam.transform.position=camStart;
+        Destroy(root);
     }
     private static IEnumerator ShowRemovedCells(GameObject root,가이드_돌_코드 guide,int[] cells)
     {

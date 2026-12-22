@@ -6,7 +6,6 @@ using UnityEngine;
 
 public static class AugmentArtworkSetup
 {
-    [Serializable] private class CatalogData { public CardManager.CardData[] cards; }
     private const string Root = "Assets/Image/증강 그림/";
     private const string CatalogPath = "Assets/Resources/AugmentArtworkCatalog.asset";
 
@@ -31,11 +30,13 @@ public static class AugmentArtworkSetup
         var images = AssetDatabase.FindAssets("t:Sprite", new[] { Root.TrimEnd('/') })
             .Select(AssetDatabase.GUIDToAssetPath).Distinct()
             .SelectMany(path => AssetDatabase.LoadAllAssetsAtPath(path).OfType<Sprite>()).ToArray();
-        TextAsset source = Resources.Load<TextAsset>("AugmentCatalog");
-        if (source == null) throw new InvalidOperationException("AugmentCatalog.json이 없습니다.");
-        var definitions = JsonUtility.FromJson<CatalogData>(source.text.TrimStart('\uFEFF'));
+        var managers = UnityEngine.Object.FindObjectsByType<CardManager>(FindObjectsInactive.Include);
+        if (managers.Length == 0) throw new InvalidOperationException("현재 열린 씬에서 CardManager를 찾을 수 없습니다.");
+        var definitions = managers.SelectMany(manager => manager.CardList)
+            .Where(card => card != null && card.Name < 21)
+            .GroupBy(card => card.Name).Select(group => group.First()).OrderBy(card => card.Name).ToArray();
         var entries = new List<AugmentArtworkCatalog.Entry>();
-        foreach (var card in definitions.cards)
+        foreach (var card in definitions)
         {
             string expected = Aliases.TryGetValue(card.DisplayName, out string alias) ? alias : card.DisplayName;
             Sprite[] matches = images.Where(sprite => Normalize(sprite.name) == Normalize(expected)).ToArray();
@@ -53,11 +54,15 @@ public static class AugmentArtworkSetup
         Undo.RecordObject(catalog, "Match augment artwork by name");
         catalog.Entries = entries.ToArray();
         EditorUtility.SetDirty(catalog);
-        // Update authored catalogs too, so the Inspector and runtime agree.
-        foreach (var managerInScene in UnityEngine.Object.FindObjectsByType<CardManager>(FindObjectsInactive.Include))
+        // CardManager.CardList is the authored source. Only artwork references are synchronized.
+        foreach (var managerInScene in managers)
         {
             Undo.RecordObject(managerInScene, "Match augment artwork by name");
-            AugmentCatalog.Populate(managerInScene);
+            foreach (var card in managerInScene.CardList)
+            {
+                if (card == null || card.Name >= 21) continue;
+                card.ItemImage = entries.Find(entry => entry.CardName == card.DisplayName)?.Artwork;
+            }
             EditorUtility.SetDirty(managerInScene);
             UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(managerInScene.gameObject.scene);
         }

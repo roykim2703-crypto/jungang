@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>이렘 게임 코치 · OP.GG × Ollama</title><link rel="stylesheet" href="/style.css"><script type="module" src="/app.js"></script></head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="/" aria-label="GG Coach 홈"><span class="brand-icon">gg</span><span>GG COACH<small>YOUR NEXT GOOD GAME</small></span></a>
+      <div class="nav-label">게임 선택</div>
+      <nav class="games" aria-label="분석할 게임">
+        <button class="game active" data-game="lol" aria-pressed="true"><span class="game-symbol gold">L</span><span>리그 오브 레전드<small>전적 · 팀 분석 · 챔피언 추천</small></span></button>
+        <button class="game" data-game="tft" aria-pressed="false"><span class="game-symbol purple">T</span><span>전략적 팀 전투<small>메타 덱 · 증강 · 아이템</small></span></button>
+        <button class="game" data-game="valorant" aria-pressed="false"><span class="game-symbol coral">V</span><span>발로란트<small>전적 · 요원 · 맵 조합</small></span></button>
+      </nav>
+      <section class="connections"><div class="nav-label">연결 상태</div><div class="connection"><span id="ollama-dot" class="dot"></span><span>Ollama</span><small id="ollama-state">확인 중</small></div><div class="connection"><span id="opgg-dot" class="dot"></span><span>OP.GG</span><small id="opgg-state">연결 전</small></div><button id="connect" class="quiet">연결 확인 / 재시도 ↗</button><p id="connection-detail" role="status"></p></section>
+      <div class="sidebar-foot"><span class="local-pill">● LOCAL AI</span><p>분석은 내 PC의 Ollama에서.<br>전적 조회는 OP.GG에서.</p></div>
+    </aside>
+    <main>
+      <header><span class="breadcrumb">WORKSPACE <span>/</span> <strong id="game-heading">LEAGUE OF LEGENDS</strong></span><span class="privacy">내 PC에서 실행 중</span></header>
+      <section class="intro"><div class="eyebrow"><span></span> DATA INTO BETTER PLAYS</div><h1>다음 판은, 한 수 더 좋게.</h1><p>내 기록을 이해하고, 우리 팀에 맞는 다음 선택을 찾아보세요.</p></section>
+      <div class="workspace">
+        <section class="input-panel panel">
+          <div class="panel-title"><h2>무엇을 분석할까요?</h2><span>01 / INPUT</span></div>
+          <div class="tabs" role="tablist" aria-label="분석 종류"><button class="tab active" role="tab" aria-selected="true" data-workflow="feedback">내 기록 피드백</button><button class="tab" role="tab" aria-selected="false" data-workflow="team">우리 팀 분석</button><button class="tab" role="tab" aria-selected="false" data-workflow="draft">조합 · 픽 추천</button></div>
+          <form id="analysis-form">
+            <div class="row"><label>분석 모델<select id="model" required><option value="">모델을 확인하는 중…</option></select></label><label class="region-field">서버<select id="region"><option value="kr">한국 · KR</option><option value="na">북미 · NA</option><option value="euw">유럽 서부 · EUW</option><option value="jp">일본 · JP</option><option value="ap">아시아 · AP</option><option value="eu">유럽 · EU</option></select></label></div>
+            <label id="player-field">내 Riot ID<input id="player" placeholder="소환사 이름#KR1" maxlength="120" autocomplete="off"><span class="hint">이름과 #태그를 함께 입력해 주세요.</span></label>
+            <label id="team-field" hidden>팀원 Riot ID<textarea id="team" rows="4" placeholder="팀원1#KR1&#10;팀원2#KR1&#10;팀원3#KR1" maxlength="1000"></textarea><span class="hint">한 줄에 한 명씩, 최대 5명. 로비를 자동으로 읽지 않습니다.</span></label>
+            <div id="draft-fields" hidden><label id="allies-label">우리 팀 픽<input id="allies" placeholder="예: 오른, 비에고, 오리아나" maxlength="600"></label><label>상대 팀 픽<input id="enemies" placeholder="알고 있는 상대 픽을 입력하세요" maxlength="600"></label></div>
+            <label>더 알려줄 상황 <span class="optional">선택</span><textarea id="context" rows="3" placeholder="예: 서포터 추천해줘. 이니시가 부족하고 라인전을 안정적으로 하고 싶어." maxlength="3000"></textarea></label>
+            <div id="game-notice" class="notice" hidden></div>
+            <details class="manual"><summary>경기 자료를 직접 붙여 넣어 분석하기</summary><p>OP.GG 연결이 안 되거나 직접 기록한 자료가 있을 때 사용하세요.</p><label class="checkbox"><input type="checkbox" id="manual">붙여 넣은 자료로 분석</label><textarea id="manual-data" rows="5" placeholder="최근 경기 기록, KDA, CS, 아이템, 조합이나 플레이 메모를 붙여 넣으세요." maxlength="24000"></textarea><small>이 모드의 자료는 OP.GG에서 검증되지 않습니다.</small></details>
+            <button id="analyze" class="primary" type="submit"><span>분석 시작</span><span>↗</span></button><button id="cancel" class="quiet cancel" type="button" hidden>분석 취소</button>
+            <p class="data-note">공개 전적 조회에 Riot 비밀번호나 API 키가 필요하지 않습니다.</p>
+          </form>
+        </section>
+        <section class="result-panel panel" aria-labelledby="result-title"><div class="panel-title"><h2 id="result-title">코치의 분석</h2><span>02 / INSIGHT</span></div>
+          <div id="result-empty" class="empty"><div class="insight-mark">✦</div><h3>기록에서 찾는 다음 한 수</h3><p>분석할 게임과 정보를 입력하면<br>근거가 있는 피드백을 정리해 드립니다.</p><div class="features"><span>기록 기반 피드백</span><span>팀원별 플레이 스타일</span><span>조합에 맞는 추천</span></div></div>
+          <div id="progress" hidden aria-live="polite"><div class="progress-head"><span class="spinner"></span><strong id="progress-label">분석 준비 중</strong><span id="elapsed">0초</span></div><ol id="events"></ol></div>
+          <div id="error" class="error" hidden role="alert"></div>
+          <article id="answer" hidden><div class="answer-meta"><span id="answer-badge">분석 완료</span><button id="copy" class="quiet">답변 복사</button><button id="download" class="quiet">저장 ↓</button></div><div id="answer-body"></div></article>
+          <section id="sources" class="sources" hidden><h3>조회 근거</h3><p>각 조회 결과를 펼쳐 답변의 근거를 확인하세요.</p><div id="source-list"></div></section>
+        </section>
+      </div>
+      <footer><span>OP.GG × Ollama · 독립적으로 만든 로컬 도우미</span><a href="https://op.gg/" target="_blank" rel="noreferrer">데이터 출처: OP.GG ↗</a></footer>
+    </main>
+  </div>
+</body></html>
